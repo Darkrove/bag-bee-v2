@@ -1,11 +1,25 @@
 "use server"
 
+import { auth } from "@/auth"
 import { db } from "@/lib/db"
+import {
+  createDeliveryOtp,
+  DELIVERY_OTP_TTL_MS,
+  hashDeliveryOtp,
+} from "@/lib/delivery-otp"
 import { revalidatePath } from "next/cache"
 import type { InvoiceDataRequest } from "@/types/invoice"
 
 export async function createInvoice(data: InvoiceDataRequest) {
   try {
+    const session = await auth()
+    if (!session?.user) {
+      return {
+        status: "error",
+        message: "You must be signed in to create an invoice.",
+      }
+    }
+
     // Check if customer exists
     let customerId: string | null = null
     const existingCustomer = await db.customer.findFirst({
@@ -43,6 +57,11 @@ export async function createInvoice(data: InvoiceDataRequest) {
       customerId = newCustomer.id
     }
 
+    const deliveryOtp = data.deliveryRequired ? createDeliveryOtp() : null
+    const deliveryOtpExpiresAt = deliveryOtp
+      ? new Date(Date.now() + DELIVERY_OTP_TTL_MS)
+      : null
+
     // Create invoice with customer reference
     const invoice = await db.invoice.create({
       data: {
@@ -56,6 +75,11 @@ export async function createInvoice(data: InvoiceDataRequest) {
         totalQuantity: data.totalQuantity,
         paymentMode: data.paymentMode,
         warrantyPeriod: data.warrantyPeriod,
+        deliveryRequired: data.deliveryRequired,
+        deliveryOtpHash: deliveryOtp
+          ? hashDeliveryOtp(deliveryOtp)
+          : null,
+        deliveryOtpExpiresAt,
         items: {
           create: data.items.map((item) => ({
             productCategory: item.productCategory,
@@ -72,7 +96,12 @@ export async function createInvoice(data: InvoiceDataRequest) {
     })
 
     revalidatePath("/dashboard/invoices")
-    return { status: "success", id: invoice.id }
+    return {
+      status: "success",
+      id: invoice.id,
+      deliveryOtp: deliveryOtp ?? undefined,
+      deliveryOtpExpiresAt: deliveryOtpExpiresAt ?? undefined,
+    }
   } catch (error) {
     console.error("Error creating invoice:", error)
     return {
@@ -81,4 +110,3 @@ export async function createInvoice(data: InvoiceDataRequest) {
     }
   }
 }
-

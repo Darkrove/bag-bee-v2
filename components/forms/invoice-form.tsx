@@ -13,7 +13,7 @@ import { debounce } from "lodash";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createInvoice } from "@/actions/create-invoice";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useStore } from "@/store/useStore";
 import {
   Form,
@@ -45,18 +45,29 @@ import {
   Plus,
   Search,
   User,
+  Truck,
+  Copy,
 } from "lucide-react";
 import { cn, currencyFormatter } from "@/lib/utils";
 import type { InvoiceDataRequest } from "@/types/invoice";
 import { MODES } from "@/components/sales/data";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Icons } from "@/components/shared/icons";
+import { Switch } from "@/components/ui/switch";
+import { createWhatsAppDraftUrl } from "@/lib/whatsapp";
 
 const formSchema = z.object({
   customerName: z.string().min(2).max(30),
-  contact: z.string().min(10).max(15),
+  contact: z
+    .string()
+    .min(10)
+    .max(15)
+    .refine(
+      (contact) => contact.replace(/\D/g, "").length >= 10,
+      "Enter a valid contact number.",
+    ),
   address: z.string().min(2),
   mode: z.string().nonempty("Please select a payment mode."),
   warranty: z.string().nonempty("Please select a warranty period."),
@@ -96,6 +107,13 @@ export function InvoiceForm() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [deliveryRequired, setDeliveryRequired] = useState(false);
+  const [deliveryShare, setDeliveryShare] = useState<{
+    invoiceId: number;
+    otp: string;
+    expiresAt: Date;
+    whatsappUrl: string;
+  } | null>(null);
   const { items, deleteItem, clearItems } = useStore();
 
   const form = useForm<InvoiceFormValues>({
@@ -174,9 +192,35 @@ export function InvoiceForm() {
         customerAddress: data.address,
         paymentMode: data.mode,
         warrantyPeriod: data.warranty,
+        deliveryRequired,
       };
       const response = await createInvoice(invoiceData);
       if (response.status === "success") {
+        if (response.deliveryOtp && response.deliveryOtpExpiresAt) {
+          const itemSummary = items
+            .map((item) => `${item.quantity} x ${item.productCategory}`)
+            .join("\n");
+          const whatsappMessage = [
+            `Hello ${data.customerName}, thank you for shopping with Famous Bag House.`,
+            `Invoice #${response.id}`,
+            `Total: ${currencyFormatter.format(invoiceData.totalAmount)}`,
+            `Items:\n${itemSummary}`,
+            `Your 6-digit delivery code is ${response.deliveryOtp}.`,
+            `This code expires ${new Date(response.deliveryOtpExpiresAt).toLocaleDateString()}. Please share it with the delivery person when your order arrives.`,
+          ].join("\n\n");
+
+          setDeliveryShare({
+            invoiceId: response.id,
+            otp: response.deliveryOtp,
+            expiresAt: new Date(response.deliveryOtpExpiresAt),
+            whatsappUrl: createWhatsAppDraftUrl(
+              data.contact,
+              whatsappMessage,
+            ),
+          });
+        } else {
+          setDeliveryShare(null);
+        }
         toast.success("Success", {
           description: "Invoice created successfully.",
           action: {
@@ -185,6 +229,9 @@ export function InvoiceForm() {
               router.push(`/dashboard/view-invoice/${response.id}`),
           },
         });
+        form.reset();
+        clearItems();
+        setDeliveryRequired(false);
       } else {
         toast.error("An error occurred", {
           description: Array.isArray(response?.message)
@@ -198,8 +245,6 @@ export function InvoiceForm() {
       });
     } finally {
       setIsLoading(false);
-      form.reset();
-      clearItems();
     }
   }
 
@@ -213,13 +258,63 @@ export function InvoiceForm() {
   return (
     <Form {...form}>
       <div className="mx-auto">
+        {deliveryShare && (
+          <div className="overflow-hidden border rounded-lg shadow-sm mb-4">
+            <div className="flex flex-col gap-2 p-4">
+              <div className="mb-1 flex items-center gap-2">
+                <Truck className="size-4 sm:size-5" />
+                <h2 className="font-semibold text-sm sm:text-lg">
+                  Delivery enabled for invoice #{deliveryShare.invoiceId}
+                </h2>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Customer code:{" "}
+                <span className="font-mono font-semibold tracking-widest text-foreground">
+                  {deliveryShare.otp}
+                </span>
+                {" · "}Expires{" "}
+                {deliveryShare.expiresAt.toLocaleDateString()}.
+              </p>
+            </div>
+            <div className="w-full flex justify-between gap-2 p-4">
+              <a
+                className={buttonVariants({
+                  className: "w-full",
+                })}
+                href={deliveryShare.whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Truck className="mr-2 size-5" />
+                Share Code
+              </a>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex items-center gap-2 w-full"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(deliveryShare.otp);
+                    toast.success("Delivery code copied");
+                  } catch (error) {
+                    console.error("Unable to copy delivery code:", error);
+                    toast.error("Unable to copy delivery code");
+                  }
+                }}
+              >
+                <Copy className="mr-2 size-5" />
+                Copy Code
+              </Button>
+            </div>
+          </div>
+        )}
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-xl font-bold">Item List</h1>
           <Badge variant="outline" className="text-xs">
             {items.length} {items.length === 1 ? "item" : "items"}
           </Badge>
         </div>
-        <Card className="overflow-hidden">
+        <div className="overflow-hidden border rounded-lg shadow-sm">
           <ScrollArea className="max-h-[300px]">
             <div className="flex flex-col gap-2 p-2">
               {items.map((item, index) => (
@@ -273,7 +368,7 @@ export function InvoiceForm() {
               {currencyFormatter.format(calculateTotal())}
             </p>
           </div>
-        </Card>
+        </div>
       </div>
 
       <div className="my-6">
@@ -444,7 +539,7 @@ export function InvoiceForm() {
                         >
                           {field.value
                             ? MODES.find((mode) => mode.value === field.value)
-                                ?.label
+                              ?.label
                             : "Select mode"}
                           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                         </Button>
@@ -506,8 +601,8 @@ export function InvoiceForm() {
                         >
                           {field.value
                             ? warranty.find(
-                                (warranty) => warranty.value === field.value,
-                              )?.label
+                              (warranty) => warranty.value === field.value,
+                            )?.label
                             : "Select warranty"}
                           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                         </Button>
@@ -549,6 +644,23 @@ export function InvoiceForm() {
                   <FormMessage />
                 </FormItem>
               )}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+            <div className="space-y-1">
+              <FormLabel htmlFor="delivery-required" className="flex items-center gap-2">
+                <Truck className="size-4" />
+                Delivery required
+              </FormLabel>
+              <p className="text-sm text-muted-foreground">
+                Turn on to create a one-time 6-digit code.
+              </p>
+            </div>
+            <Switch
+              id="delivery-required"
+              checked={deliveryRequired}
+              onCheckedChange={setDeliveryRequired}
+              aria-label="Delivery required"
             />
           </div>
           <Button

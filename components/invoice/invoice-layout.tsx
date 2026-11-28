@@ -23,6 +23,8 @@ import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Button } from "../ui/button";
 import InvoiceTemplate from "@/template/invoice-template";
 import { currencyFormatter } from "@/lib/utils";
+import { DeliveryStatus } from "@/components/invoice/delivery-status";
+import { createWhatsAppDraftUrl } from "@/lib/whatsapp";
 
 export interface Props {
   invoice: {
@@ -38,6 +40,9 @@ export interface Props {
     totalQuantity: number;
     paymentMode: string;
     warrantyPeriod: string;
+    deliveryRequired: boolean;
+    deliveredAt: Date | null;
+    deliveryOtpExpiresAt: Date | null;
   };
   invoiceItem: InvoiceItem[];
 }
@@ -77,12 +82,6 @@ const InvoiceLayout = ({ invoice, invoiceItem }: Props) => {
       total: 0,
       amountpaid: 0,
     },
-    encodedMessage: encodeURIComponent(
-      `Dear Sir/Madam
-Thanks for shopping at *Famous Bag*. As part of our green initiative, your digital bill awaits.
-
-Happy Shopping ♻`,
-    ),
     encodedFileURL: encodeURIComponent(
       "https://www.isro.gov.in/media_isro/pdf/Missions/LVM3/LVM3M4_Chandrayaan3_brochure.pdf",
     ),
@@ -97,7 +96,10 @@ Happy Shopping ♻`,
               <div className="flex items-center justify-between">
                 <div className="flex gap-2">
                   <Link
-                    href={`https://api.whatsapp.com/send?phone=+91${invoice.customerPhone}&text=${data.encodedMessage}`}
+                    href={createWhatsAppDraftUrl(
+                      invoice.customerPhone,
+                      `Dear ${invoice.customerName}, thank you for shopping at Famous Bag House. Invoice #${invoice.id} total: ${currencyFormatter.format(invoice.totalAmount)}. Happy shopping!`,
+                    )}
                     className={buttonVariants({ variant: "secondary" })}
                     target="_blank"
                   >
@@ -194,6 +196,11 @@ Happy Shopping ♻`,
                     <span className="mt-1 block text-secondary-foreground/50">
                       #{invoice.id}
                     </span>
+                    {invoice.deliveryRequired && (
+                      <span className="mt-1 block text-sm font-medium text-secondary-foreground/70">
+                        Delivery required
+                      </span>
+                    )}
 
                     <address className="mt-4 not-italic text-secondary-foreground">
                       {data.me.address}
@@ -390,12 +397,21 @@ Happy Shopping ♻`,
                       Thank you!
                     </h4>
                     <p className="text-base text-secondary-foreground">
-                      © 2025 {data.me.name}.
+                      © 2026 {data.me.name}.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
+            {invoice.deliveryRequired && (
+              <DeliveryStatus
+                invoiceId={invoice.id}
+                customerName={invoice.customerName}
+                customerPhone={invoice.customerPhone}
+                deliveredAt={invoice.deliveredAt}
+                deliveryOtpExpiresAt={invoice.deliveryOtpExpiresAt}
+              />
+            )}
             {/* <!-- End Card --> */}
             <div className="w-full rounded-lg bg-secondary p-6 shadow-md">
               <div className="flex w-full flex-col items-center justify-center text-center text-secondary-foreground">

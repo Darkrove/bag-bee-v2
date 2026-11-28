@@ -8,12 +8,46 @@ export interface Status {
 
 export const updateInvoice = async (
   id: number,
-  data: Partial<Invoice>,
+  data: Partial<
+    Pick<
+      Invoice,
+      | "customerName"
+      | "customerPhone"
+      | "customerAddress"
+      | "cashierName"
+      | "totalAmount"
+      | "totalProfit"
+      | "totalQuantity"
+      | "paymentMode"
+      | "warrantyPeriod"
+    >
+  >,
 ): Promise<Status> => {
   try {
+    const {
+      customerName,
+      customerPhone,
+      customerAddress,
+      cashierName,
+      totalAmount,
+      totalProfit,
+      totalQuantity,
+      paymentMode,
+      warrantyPeriod,
+    } = data
     const invoice = await db.invoice.update({
       where: { id },
-      data,
+      data: {
+        customerName,
+        customerPhone,
+        customerAddress,
+        cashierName,
+        totalAmount,
+        totalProfit,
+        totalQuantity,
+        paymentMode,
+        warrantyPeriod,
+      },
     });
     return { status: "success" };
   } catch (error) {

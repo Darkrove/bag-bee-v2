@@ -12,6 +12,7 @@ import {
   IndianRupee,
   MoreHorizontal,
   ShoppingBasket,
+  Truck,
   User,
 } from "lucide-react";
 
@@ -267,6 +268,28 @@ const InvoiceDetail = ({ invoice }: { invoice: InvoiceData }) => {
                     ?.label
                 }
               </p>
+            </div>
+            <div className="flex items-center justify-between space-x-2">
+              <div className="flex items-center space-x-2">
+                <Truck className="size-4 text-secondary-foreground" />
+                <p className="text-sm font-semibold">Delivery</p>
+              </div>
+              <Badge
+                variant={
+                  !invoice.deliveryRequired
+                    ? "outline"
+                    : invoice.deliveredAt
+                      ? "success"
+                      : "secondary"
+                }
+                size="sm"
+              >
+                {!invoice.deliveryRequired
+                  ? "Not required"
+                  : invoice.deliveredAt
+                    ? "Delivered"
+                    : "Pending"}
+              </Badge>
             </div>
             <div className="flex items-center justify-between space-x-2">
               <div className="flex items-center space-x-2">

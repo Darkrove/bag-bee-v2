@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal } from "lucide-react"
+import { MoreHorizontal, Truck } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -97,8 +97,24 @@ export const columns: ColumnDef<InvoiceData>[] = [
         </div>
       )
     },
-    filterFn: (row, id, value) => {
-      return value.includes(row.getValue(id))
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id))
+      },
+    },
+    {
+      id: "delivery",
+      header: "Delivery",
+      cell: ({ row }) => {
+        const invoice = row.original
+        if (!invoice.deliveryRequired) {
+          return <span className="text-muted-foreground">Not required</span>
+        }
+
+        return (
+          <Badge variant={invoice.deliveredAt ? "success" : "outline"}>
+            {invoice.deliveredAt ? "Delivered" : "Pending"}
+          </Badge>
+        )
     },
   },
   {

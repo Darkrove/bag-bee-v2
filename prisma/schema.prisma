@@ -76,21 +76,26 @@ model Customer {
 }
 
 model Invoice {
-  id              Int           @id @default(autoincrement())
-  customerId      String?
-  customerName    String
-  customerPhone   String
-  customerAddress String
-  cashierName     String
-  totalAmount     Int
-  totalProfit     Int
-  totalQuantity   Int
-  paymentMode     String
-  warrantyPeriod  String
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @default(now())
-  items           InvoiceItem[] @relation("InvoiceToItems")
-  customer        Customer?     @relation(fields: [customerId], references: [id])
+  id                   Int           @id @default(autoincrement())
+  customerId           String?
+  customerName         String
+  customerPhone        String
+  customerAddress      String
+  cashierName          String
+  totalAmount          Int
+  totalProfit          Int
+  totalQuantity        Int
+  paymentMode          String
+  warrantyPeriod       String
+  deliveryRequired     Boolean       @default(false)
+  deliveredAt          DateTime?
+  deliveryOtpHash      String?
+  deliveryOtpExpiresAt DateTime?
+  deliveryOtpAttempts  Int           @default(0)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @default(now())
+  items                InvoiceItem[] @relation("InvoiceToItems")
+  customer             Customer?     @relation(fields: [customerId], references: [id])
 
   @@index([customerId])
 }

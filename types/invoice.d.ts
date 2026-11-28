@@ -17,6 +17,7 @@ export interface InvoiceItemRequest {
     customerAddress: string;
     paymentMode: string;
     warrantyPeriod: string;
+    deliveryRequired: boolean;
     cashierName: string;
     totalAmount: number;
     totalProfit: number;

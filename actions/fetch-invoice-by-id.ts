@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { Invoice, InvoiceItem } from "@prisma/client";
 
@@ -24,6 +25,9 @@ export interface InvoicesResponse {
         totalQuantity: number;
         paymentMode: string;
         warrantyPeriod: string;
+        deliveryRequired: boolean;
+        deliveredAt: Date | null;
+        deliveryOtpExpiresAt: Date | null;
     };
     invoiceItems?: InvoiceItem[];
 }
@@ -31,6 +35,11 @@ export interface InvoicesResponse {
 // Define the function to fetch an invoice by ID
 export async function getInvoiceById(billid: number): Promise<InvoicesResponse> {
     try {
+        const session = await auth();
+        if (!session?.user) {
+            return { status: "error" };
+        }
+
         // Fetch the invoice from the database
         const invoice = await db.invoice.findUnique({
             where: {
@@ -62,6 +71,9 @@ export async function getInvoiceById(billid: number): Promise<InvoicesResponse> 
                 totalQuantity: invoice.totalQuantity,
                 paymentMode: invoice.paymentMode,
                 warrantyPeriod: invoice.warrantyPeriod,
+                deliveryRequired: invoice.deliveryRequired,
+                deliveredAt: invoice.deliveredAt,
+                deliveryOtpExpiresAt: invoice.deliveryOtpExpiresAt,
             },
             invoiceItems: invoice.items,
         };

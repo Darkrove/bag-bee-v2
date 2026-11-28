@@ -7,7 +7,8 @@ import {
 import { db } from "@/lib/db";
 import { Invoice, InvoiceItem } from "@prisma/client";
 
-export interface InvoiceData extends Invoice {
+export interface InvoiceData
+  extends Omit<Invoice, "deliveryOtpHash" | "deliveryOtpAttempts"> {
   items: InvoiceItem[];
 }
 
@@ -44,12 +45,13 @@ export async function fetchInvoices(
       },
     });
 
-    const data = invoices.map((invoice) => {
+    const data: InvoiceData[] = invoices.map((invoice) => {
       const items = invoiceItems.filter(
         (item) => item.invoiceId === invoice.id,
       );
+      const { deliveryOtpHash, deliveryOtpAttempts, ...safeInvoice } = invoice;
       return {
-        ...invoice,
+        ...safeInvoice,
         items,
       };
     });
