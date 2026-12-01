@@ -1,6 +1,7 @@
 import { getInvoiceById, InvoicesResponse } from "@/actions/fetch-invoice-by-id";
 import InvoiceLayout from "@/components/invoice/invoice-layout";
 import { constructMetadata } from "@/lib/utils";
+import { getCurrentUser } from "@/lib/session";
 
 interface Props {
     params: {
@@ -16,13 +17,18 @@ export const metadata = constructMetadata({
 export default async function ViewInvoicePage({ params: { billid } }: Props) {
     // Fetch the invoice data
     const result: InvoicesResponse = await getInvoiceById(parseInt(billid));
+    const user = await getCurrentUser();
 
     // Check if the fetch was successful and the invoice exists
     if (result.status === 'success' && result.invoice && result.invoiceItems) {
         return (
             <>
                 <section className="grid items-center gap-6">
-                    <InvoiceLayout invoice={result.invoice} invoiceItem={result.invoiceItems} />
+                    <InvoiceLayout
+                        invoice={result.invoice}
+                        invoiceItem={result.invoiceItems}
+                        canDelete={user?.role === "ADMIN"}
+                    />
                 </section>
             </>
         );

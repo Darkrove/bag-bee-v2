@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { addDays, format } from "date-fns";
 import ReactToPrint from "react-to-print";
 import {
@@ -13,6 +14,7 @@ import {
   Share,
   Trash,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Separator } from "@/components/ui/separator";
 import { RoundButton, buttonVariants } from "@/components/ui/round-button";
@@ -25,6 +27,17 @@ import InvoiceTemplate from "@/template/invoice-template";
 import { currencyFormatter } from "@/lib/utils";
 import { DeliveryStatus } from "@/components/invoice/delivery-status";
 import { createWhatsAppDraftUrl } from "@/lib/whatsapp";
+import { deleteInvoice } from "@/actions/delete-invoice";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export interface Props {
   invoice: {
@@ -45,10 +58,14 @@ export interface Props {
     deliveryOtpExpiresAt: Date | null;
   };
   invoiceItem: InvoiceItem[];
+  canDelete: boolean;
 }
 
-const InvoiceLayout = ({ invoice, invoiceItem }: Props) => {
+const InvoiceLayout = ({ invoice, invoiceItem, canDelete }: Props) => {
   const componentRef = useRef(null);
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const data = {
     me: {
       name: "Famous Bag House",
@@ -87,8 +104,32 @@ const InvoiceLayout = ({ invoice, invoiceItem }: Props) => {
     ),
   };
 
+  async function handleDelete() {
+    setIsDeleting(true);
+    try {
+      const result = await deleteInvoice(invoice.id);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success("Invoice deleted successfully");
+      setIsDeleteDialogOpen(false);
+      router.replace("/dashboard/invoices");
+      router.refresh();
+    } catch (error) {
+      console.error("Unable to delete invoice:", error);
+      toast.error("Unable to delete invoice. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
-    <div>
+    <AlertDialog
+      open={isDeleteDialogOpen}
+      onOpenChange={setIsDeleteDialogOpen}
+    >
       <div className="flex-col space-y-5">
         <div className="mx-auto max-w-[85rem] px-4 sm:px-6 lg:px-8">
           <div className="mx-auto flex flex-col space-y-4 sm:w-11/12 lg:w-3/4">
@@ -150,10 +191,19 @@ const InvoiceLayout = ({ invoice, invoiceItem }: Props) => {
                     <span className="sr-only">Edit</span>
                     <Pencil className="size-4" />
                   </Link>
-                  <RoundButton variant="destructive">
-                    <span className="sr-only">Delete</span>
-                    <Trash className="size-4" />
-                  </RoundButton>
+                  {canDelete && (
+                    <AlertDialogTrigger asChild>
+                      <RoundButton
+                        type="button"
+                        variant="destructive"
+                        disabled={isDeleting}
+                        aria-label={`Delete invoice #${invoice.id}`}
+                      >
+                        <span className="sr-only">Delete</span>
+                        <Trash className="size-4" />
+                      </RoundButton>
+                    </AlertDialogTrigger>
+                  )}
                 </div>
               </div>
             </div>
@@ -439,7 +489,27 @@ const InvoiceLayout = ({ invoice, invoiceItem }: Props) => {
         </div>
         {/* <!-- End Invoice --> */}
       </div>
-    </div>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete invoice?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to delete invoice #{invoice.id}? This action
+            cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <Button
+            variant="destructive"
+            onClick={handleDelete}
+            disabled={isDeleting}
+          >
+            {isDeleting && <Loader2 className="mr-2 size-4 animate-spin" />}
+            {isDeleting ? "Deleting..." : "Delete invoice"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };
 
