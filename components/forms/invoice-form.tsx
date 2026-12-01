@@ -286,7 +286,7 @@ export function InvoiceForm() {
                 rel="noreferrer"
               >
                 <Truck className="mr-2 size-5" />
-                Share Code
+                Share
               </a>
               <Button
                 type="button"
@@ -303,7 +303,7 @@ export function InvoiceForm() {
                 }}
               >
                 <Copy className="mr-2 size-5" />
-                Copy Code
+                Copy
               </Button>
             </div>
           </div>
