@@ -39,7 +39,13 @@ import { Separator } from "@/components/ui/separator";
 import { MODES } from "./data";
 import { Badge } from "@/components/ui/badge";
 
-export function DataTableMobile({ data }: { data: InvoiceData[] }) {
+export function DataTableMobile({
+  data,
+  canEdit = false,
+}: {
+  data: InvoiceData[];
+  canEdit?: boolean;
+}) {
   const [currentPage, setCurrentPage] = useState(1);
   const [recordsPerPage, setRecordsPerPage] = useState(10);
 
@@ -88,7 +94,7 @@ export function DataTableMobile({ data }: { data: InvoiceData[] }) {
         totalPages={totalPages}
       />
       {currentRecords.map((invoice) => (
-        <InvoiceDetail key={invoice.id} invoice={invoice} />
+        <InvoiceDetail key={invoice.id} invoice={invoice} canEdit={canEdit} />
       ))}
     </div>
   );
@@ -185,7 +191,13 @@ const PaymentModeIcon = ({ paymentMode }: { paymentMode: string }) => {
   );
 };
 
-const InvoiceDetail = ({ invoice }: { invoice: InvoiceData }) => {
+const InvoiceDetail = ({
+  invoice,
+  canEdit,
+}: {
+  invoice: InvoiceData;
+  canEdit: boolean;
+}) => {
   return (
     <Card className="w-full">
       <CardContent>
@@ -224,11 +236,13 @@ const InvoiceDetail = ({ invoice }: { invoice: InvoiceData }) => {
                   >
                     Copy payment ID
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <Link href={`/dashboard/edit/${invoice.id}`}>
-                      Edit Invoice
-                    </Link>
-                  </DropdownMenuItem>
+                  {canEdit && (
+                    <DropdownMenuItem>
+                      <Link href={`/dashboard/edit/${invoice.id}`}>
+                        Edit Invoice
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
                     <Link

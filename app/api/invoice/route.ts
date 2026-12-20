@@ -3,16 +3,10 @@ export const maxDuration = 60
 
 import { NextRequest, NextResponse } from "next/server";
 import messages from "@/constants/messages";
-import {
-  endOfDay,
-  endOfYear,
-  parseISO,
-  startOfDay,
-  startOfYear,
-} from "date-fns";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { getStoreDateRange } from "@/lib/store-date";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -30,10 +24,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const from = startOfDay(parseISO(fromString));
-    const to = endOfDay(parseISO(toString));
+    const { from, toExclusive } = getStoreDateRange(fromString, toString);
 
-    if (isNaN(from.getTime()) || isNaN(to.getTime())) {
+    if (isNaN(from.getTime()) || isNaN(toExclusive.getTime())) {
       return NextResponse.json(
         { error: "Invalid date format" },
         { status: 400 },
@@ -44,7 +37,7 @@ export async function GET(request: NextRequest) {
       where: {
         createdAt: {
           gte: from,
-          lte: to,
+          lt: toExclusive,
         },
       },
       _count: { _all: true },

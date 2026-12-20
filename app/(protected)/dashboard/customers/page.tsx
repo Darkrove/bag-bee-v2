@@ -1,8 +1,7 @@
 import React from "react";
-import { endOfYear, format, formatDistance, startOfYear } from "date-fns";
+import { formatDistance } from "date-fns";
 
 import { fetchCustomers } from "@/actions/fetch-customers";
-import { dateFormat } from "@/constants/date";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { DataTable } from "@/components/customers/data-table";
 import { EmptyPlaceholder } from "@/components/shared/empty-placeholder";
@@ -10,6 +9,7 @@ import { columns } from "@/components/customers/columns";
 import { constructMetadata } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DataTableMobile } from "@/components/customers/data-table-mobile";
+import { getStoreYearDateRange } from "@/lib/store-date";
 
 export const metadata = constructMetadata({
   title: "Customer Data | Famous Bag",
@@ -17,8 +17,7 @@ export const metadata = constructMetadata({
 });
 
 export default async function CustomersDataPage() {
-  const from = format(startOfYear(new Date()), dateFormat);
-  const to = format(endOfYear(new Date()), dateFormat);
+  const { from, to } = getStoreYearDateRange();
   const result = await fetchCustomers(from, to);
 
   result.data.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());

@@ -20,7 +20,7 @@ import { DEALERS, MODES } from "./data"
 import { DataTableColumnHeader } from "./data-table-column-header"
 import { InvoiceData } from "@/actions/fetch-invoices"
 
-export const columns: ColumnDef<InvoiceData>[] = [
+export const columns = (canEdit: boolean): ColumnDef<InvoiceData>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -175,9 +175,11 @@ export const columns: ColumnDef<InvoiceData>[] = [
             >
               Copy payment ID
             </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Link href={`/dashboard/edit/${payment.id}`}>Edit Invoice</Link>
-            </DropdownMenuItem>
+            {canEdit && (
+              <DropdownMenuItem>
+                <Link href={`/dashboard/edit/${payment.id}`}>Edit Invoice</Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem>
               <Link href={`/dashboard/view-customer-data/${payment.customerId}`}>

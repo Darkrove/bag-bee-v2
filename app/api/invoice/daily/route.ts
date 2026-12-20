@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { parseISO, startOfDay, endOfDay } from "date-fns";
+import { getStoreDateRange, getStoreDateString } from "@/lib/store-date";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -11,20 +11,42 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing date params" }, { status: 400 });
   }
 
-  const from = startOfDay(parseISO(fromString));
-  const to = endOfDay(parseISO(toString));
+  let dateRange: ReturnType<typeof getStoreDateRange>;
+  try {
+    dateRange = getStoreDateRange(fromString, toString);
+  } catch {
+    return NextResponse.json({ error: "Invalid date range" }, { status: 400 });
+  }
 
-  const daily = await db.invoice.groupBy({
-    by: ["createdAt"],
-    where: { createdAt: { gte: from, lte: to } },
-    _sum: { totalAmount: true, totalProfit: true },
+  const invoices = await db.invoice.findMany({
+    where: {
+      createdAt: {
+        gte: dateRange.from,
+        lt: dateRange.toExclusive,
+      },
+    },
+    select: {
+      createdAt: true,
+      totalAmount: true,
+      totalProfit: true,
+    },
     orderBy: { createdAt: "asc" },
   });
 
-  const formatted = daily.map((d) => ({
-    date: d.createdAt.toISOString().split("T")[0],
-    sales: d._sum.totalAmount || 0,
-    profit: d._sum.totalProfit || 0,
+  const totalsByDate = new Map<
+    string,
+    { sales: number; profit: number }
+  >();
+  for (const invoice of invoices) {
+    const date = getStoreDateString(invoice.createdAt);
+    const totals = totalsByDate.get(date) ?? { sales: 0, profit: 0 };
+    totals.sales += invoice.totalAmount;
+    totals.profit += invoice.totalProfit;
+    totalsByDate.set(date, totals);
+  }
+  const formatted = Array.from(totalsByDate, ([date, totals]) => ({
+    date,
+    ...totals,
   }));
 
   return NextResponse.json({ success: true, data: formatted });

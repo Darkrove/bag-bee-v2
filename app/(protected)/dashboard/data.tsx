@@ -1,17 +1,14 @@
 //show info card by fetchin todays data from fetch invoice action
 import * as React from "react";
 import { IndianRupee, PieChart, ChartLine } from "lucide-react";
-import { endOfDay, format, startOfDay, subDays } from "date-fns";
-
-import { dateFormat } from "@/constants/date";
 import InfoCard from "@/components/dashboard/info-card";
 import { fetchInvoices } from "@/actions/fetch-invoices";
+import { addDaysToStoreDate, getStoreDateString } from "@/lib/store-date";
 
 export default async function Data() {
   // Today
-  const todayFrom = format(startOfDay(new Date()), dateFormat);
-  const todayTo = format(endOfDay(new Date()), dateFormat);
-  const todayResult = await fetchInvoices(todayFrom, todayTo);
+  const today = getStoreDateString();
+  const todayResult = await fetchInvoices(today, today);
   const todaySales = todayResult.totalSales || 0;
   const todayProfit = todayResult.totalProfit || 0;
   const todayTransactions = todayResult.data?.length || 0;
@@ -21,10 +18,8 @@ export default async function Data() {
       : 0;
 
   // Yesterday
-  const yesterday = subDays(new Date(), 1);
-  const yesterdayFrom = format(startOfDay(yesterday), dateFormat);
-  const yesterdayTo = format(endOfDay(yesterday), dateFormat);
-  const yesterdayResult = await fetchInvoices(yesterdayFrom, yesterdayTo);
+  const yesterday = addDaysToStoreDate(today, -1);
+  const yesterdayResult = await fetchInvoices(yesterday, yesterday);
   const yesterdaySales = yesterdayResult.totalSales || 0;
   const yesterdayProfit = yesterdayResult.totalProfit || 0;
   const yesterdayTransactions = yesterdayResult.data?.length || 0;

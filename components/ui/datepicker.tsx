@@ -1,6 +1,5 @@
 import { CalendarIcon } from "lucide-react";
 import {
-  addDays,
   format,
   startOfMonth,
   startOfYear,
@@ -9,6 +8,7 @@ import {
   subYears,
 } from "date-fns";
 import { DateRange } from "react-day-picker";
+import { getStoreCalendarDate } from "@/lib/store-date";
 
 import { Button } from "components/ui/button";
 import { Calendar } from "components/ui/calendar";
@@ -100,47 +100,52 @@ function DatePickerSelect({
       onValueChange={(selected) => {
         switch (selected) {
           case "tdy": {
+            const today = getStoreCalendarDate();
             onChange({
               selected,
-              from: addDays(new Date(), 0),
-              to: addDays(new Date(), 0),
+              from: today,
+              to: today,
             });
             break;
           }
           case "7days": {
+            const today = getStoreCalendarDate();
             onChange({
               selected,
-              to: addDays(new Date(), 0),
-              from: subDays(new Date(), 7),
+              to: today,
+              from: subDays(today, 7),
             });
             break;
           }
           case "30days": {
+            const today = getStoreCalendarDate();
             onChange({
               selected,
-              from: subDays(new Date(), 30),
-              to: addDays(new Date(), 0),
+              from: subDays(today, 30),
+              to: today,
             });
             break;
           }
           case "m": {
+            const today = getStoreCalendarDate();
             onChange({
               selected,
-              from: startOfMonth(new Date()),
-              to: addDays(new Date(), 0),
+              from: startOfMonth(today),
+              to: today,
             });
             break;
           }
           case "y": {
+            const today = getStoreCalendarDate();
             onChange({
               selected,
-              from: startOfYear(new Date()),
-              to: addDays(new Date(), 0),
+              from: startOfYear(today),
+              to: today,
             });
             break;
           }
           case "lasty": {
-            const currentDate = new Date();
+            const currentDate = getStoreCalendarDate();
             onChange({
               selected,
               from: startOfYear(subYears(currentDate, 1)),

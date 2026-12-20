@@ -58,10 +58,11 @@ export interface Props {
     deliveryOtpExpiresAt: Date | null;
   };
   invoiceItem: InvoiceItem[];
+  canEdit: boolean;
   canDelete: boolean;
 }
 
-const InvoiceLayout = ({ invoice, invoiceItem, canDelete }: Props) => {
+const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
   const componentRef = useRef(null);
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -184,13 +185,15 @@ const InvoiceLayout = ({ invoice, invoiceItem, canDelete }: Props) => {
                 </div>
 
                 <div className="flex gap-2">
-                  <Link
-                    href={`/edit/${invoice.id}`}
-                    className={buttonVariants({ variant: "secondary" })}
-                  >
-                    <span className="sr-only">Edit</span>
-                    <Pencil className="size-4" />
-                  </Link>
+                  {canEdit && (
+                    <Link
+                      href={`/dashboard/edit/${invoice.id}`}
+                      className={buttonVariants({ variant: "secondary" })}
+                    >
+                      <span className="sr-only">Edit</span>
+                      <Pencil className="size-4" />
+                    </Link>
+                  )}
                   {canDelete && (
                     <AlertDialogTrigger asChild>
                       <RoundButton

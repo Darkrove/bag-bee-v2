@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 import { addDays, startOfMonth } from 'date-fns';
+import { getStoreCalendarDate } from '@/lib/store-date';
 
 const DatePickerContext = createContext(null);
 
 export const DatePickerProvider = (props: any) => {
-	const [date, setDate] = useState({ from: startOfMonth(new Date()), to: addDays(new Date(), 0), selected: 'm' });
+	const today = getStoreCalendarDate();
+	const [date, setDate] = useState({ from: startOfMonth(today), to: addDays(today, 0), selected: 'm' });
 	const { children, ...others } = props;
 
 	const onChange = useCallback(

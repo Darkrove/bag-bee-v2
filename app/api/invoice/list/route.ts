@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { startOfDay, endOfDay, parseISO } from "date-fns";
+import { getStoreDateRange } from "@/lib/store-date";
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,25 +15,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const from = startOfDay(parseISO(fromString));
-    const to = endOfDay(parseISO(toString));
-
-    const where: any = {};
-    if (from && to) {
-      where.createdAt = {
-        gte: new Date(from),
-        lte: new Date(to),
-      };
-    } else {
-      // default → today only
-      where.createdAt = {
-        gte: startOfDay(new Date()),
-        lte: endOfDay(new Date()),
-      };
-    }
+    const { from, toExclusive } = getStoreDateRange(fromString, toString);
 
     const invoices = await db.invoice.findMany({
-      where,
+      where: {
+        createdAt: {
+          gte: from,
+          lt: toExclusive,
+        },
+      },
       select: {
         id: true,
         customerName: true,

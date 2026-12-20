@@ -27,6 +27,7 @@ export default async function ViewInvoicePage({ params: { billid } }: Props) {
                     <InvoiceLayout
                         invoice={result.invoice}
                         invoiceItem={result.invoiceItems}
+                        canEdit={user?.role === "ADMIN"}
                         canDelete={user?.role === "ADMIN"}
                     />
                 </section>

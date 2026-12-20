@@ -1,14 +1,11 @@
-import { endOfYear, format, startOfYear } from "date-fns";
-
-import { dateFormat } from "@/constants/date";
 import { fetchInvoices } from "@/actions/fetch-invoices";
+import { getStoreYearDateRange } from "@/lib/store-date";
 import { getEntityMonthlyPerformance } from "@/lib/performance";
 import LayoutHeader from "@/components/dashboard/header";
 import { FeaturedPerformanceCards } from "@/components/dashboard/featured-performance-cards";
 
 export default async function FeaturedProductsAdminPage() {
-  const from = format(startOfYear(new Date()), dateFormat);
-  const to = format(endOfYear(new Date()), dateFormat);
+  const { from, to } = getStoreYearDateRange();
 
   const result = await fetchInvoices(from, to);
   const rows = getEntityMonthlyPerformance(result, "productCategory");

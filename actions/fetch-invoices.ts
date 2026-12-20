@@ -1,10 +1,6 @@
 "use server";
-import {
-  endOfDay,
-  parseISO,
-  startOfDay,
-} from "date-fns";
 import { db } from "@/lib/db";
+import { getStoreDateRange } from "@/lib/store-date";
 import { Invoice, InvoiceItem } from "@prisma/client";
 
 export interface InvoiceData
@@ -24,35 +20,24 @@ export async function fetchInvoices(
   toString: string,
 ): Promise<InvoicesResponse> {
   try {
-    const from = startOfDay(parseISO(fromString));
-    const to = endOfDay(parseISO(toString));
+    const { from, toExclusive } = getStoreDateRange(fromString, toString);
 
     const invoices = await db.invoice.findMany({
       where: {
         createdAt: {
           gte: from,
-          lte: to,
+          lt: toExclusive,
         },
       },
-    });
-
-    const invoiceItems = await db.invoiceItem.findMany({
-      where: {
-        createdAt: {
-          gte: from,
-          lte: to,
-        },
+      include: {
+        items: true,
       },
     });
 
     const data: InvoiceData[] = invoices.map((invoice) => {
-      const items = invoiceItems.filter(
-        (item) => item.invoiceId === invoice.id,
-      );
       const { deliveryOtpHash, deliveryOtpAttempts, ...safeInvoice } = invoice;
       return {
         ...safeInvoice,
-        items,
       };
     });
 

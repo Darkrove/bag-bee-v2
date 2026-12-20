@@ -17,6 +17,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { getStoreDateString } from "@/lib/store-date";
 import React from "react";
 
 const chartConfig = {
@@ -82,7 +83,7 @@ export function RadialChartGrid({
           Trending up by 5.2% this month <TrendingUp className="size-4" />
         </div>
         <div className="leading-none text-muted-foreground">
-          Showing total transaction for the year {new Date().getFullYear()}
+          Showing total transaction for the year {getStoreDateString().slice(0, 4)}
         </div>
       </CardFooter>
     </Card>

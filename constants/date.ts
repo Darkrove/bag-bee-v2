@@ -1,13 +1,14 @@
 import { endOfMonth, endOfWeek, startOfMonth, startOfWeek, sub, subMonths, subWeeks } from 'date-fns';
 import { format } from 'date-fns';
 
+import { getStoreCalendarDate } from '@/lib/store-date';
 import { views } from './table';
 
 export const dateFormat: string = 'yyyy-MM-dd';
 export const datePattern: string = 'd{2}-d{2}-d{4}';
 
 export const getRangeDateForFilter = (filter: any) => {
-	const dateObj = new Date();
+	const dateObj = getStoreCalendarDate();
 	if (filter === views.pastWeek.key) {
 		return [format(subWeeks(startOfWeek(dateObj), 1), dateFormat), format(subWeeks(endOfWeek(dateObj), 1), dateFormat)];
 	} else if (filter === views.pastMonth.key) {

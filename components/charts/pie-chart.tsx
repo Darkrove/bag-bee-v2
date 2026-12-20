@@ -18,6 +18,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { getStoreDateString } from "@/lib/store-date";
 
 const chartConfig = {
   transactions: {
@@ -92,7 +93,7 @@ export function PieChartDonut({ card, cash, online }: { card: number; cash: numb
           Online transactions are {Math.abs(percentageDifference).toFixed(2)}% {isOnlineHigher ? "higher" : "lower"} than cash transactions.
         </div>
         <div className="leading-none text-muted-foreground">
-          Data reflects transactions for the year {new Date().getFullYear()}.
+          Data reflects transactions for the year {getStoreDateString().slice(0, 4)}.
         </div>
       </CardFooter>
     </Card>

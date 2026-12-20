@@ -11,11 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { dateFormat } from "@/constants/date"
 import { Card } from "@/components/ui/card"
+import { getStoreCalendarDate } from "@/lib/store-date"
 
 export function DateFilter() {
   const [dateRange, setDateRange] = useState<"year" | "month" | "custom">("year")
-  const [fromDate, setFromDate] = useState<Date | undefined>(startOfYear(new Date()))
-  const [toDate, setToDate] = useState<Date | undefined>(endOfYear(new Date()))
+  const [fromDate, setFromDate] = useState<Date | undefined>(startOfYear(getStoreCalendarDate()))
+  const [toDate, setToDate] = useState<Date | undefined>(endOfYear(getStoreCalendarDate()))
   const [mounted, setMounted] = useState(false)
 
   // Prevent hydration mismatch
@@ -26,17 +27,18 @@ export function DateFilter() {
   const handleTabChange = (value: string) => {
     let newFrom: Date
     let newTo: Date
+    const today = getStoreCalendarDate()
 
     if (value === "year") {
-      newFrom = startOfYear(new Date())
-      newTo = endOfYear(new Date())
+      newFrom = startOfYear(today)
+      newTo = endOfYear(today)
     } else if (value === "month") {
-      newFrom = startOfMonth(new Date())
-      newTo = endOfMonth(new Date())
+      newFrom = startOfMonth(today)
+      newTo = endOfMonth(today)
     } else {
       // Keep current custom dates if switching to custom
-      newFrom = fromDate || startOfYear(new Date())
-      newTo = toDate || endOfYear(new Date())
+      newFrom = fromDate || startOfYear(today)
+      newTo = toDate || endOfYear(today)
     }
 
     setFromDate(newFrom)

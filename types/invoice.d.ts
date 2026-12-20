@@ -24,3 +24,7 @@ export interface InvoiceItemRequest {
     totalQuantity: number;
     items: InvoiceItemRequest[];
   }
+
+  export interface InvoiceUpdateRequest extends Omit<InvoiceDataRequest, "deliveryRequired"> {
+    createdAt: string;
+  }

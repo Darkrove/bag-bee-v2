@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, TrendingUp } from "lucide-react";
-import { endOfYear, format, startOfYear } from "date-fns";
-
-import { dateFormat } from "@/constants/date";
+import { getStoreYearDateRange } from "@/lib/store-date";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -48,8 +46,7 @@ function getTopEntitiesWithPercentage(
 }
 
 export default async function TopDataList() {
-  const from = format(startOfYear(new Date()), dateFormat);
-  const to = format(endOfYear(new Date()), dateFormat);
+  const { from, to } = getStoreYearDateRange();
   
   const result = await fetchInvoices(from, to)
 

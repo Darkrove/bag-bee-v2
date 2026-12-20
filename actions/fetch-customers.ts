@@ -2,21 +2,20 @@
 
 import { db } from "@/lib/db";
 import { Customer, Invoice } from "@prisma/client";
-import { startOfDay, endOfDay, parseISO } from "date-fns";
+import { getStoreDateRange } from "@/lib/store-date";
 
 export async function fetchCustomers(
   fromString: string,
   toString: string,
 ): Promise<{ data: Customer[] }> {
   try {
-    const from = startOfDay(parseISO(fromString));
-    const to = endOfDay(parseISO(toString));
+    const { from, toExclusive } = getStoreDateRange(fromString, toString);
 
     const customers = await db.customer.findMany({
       where: {
         createdAt: {
           gte: from,
-          lte: to,
+          lt: toExclusive,
         },
       },
     });

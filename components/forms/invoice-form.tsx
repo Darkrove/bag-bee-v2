@@ -2,7 +2,7 @@
 
 import { CommandInput } from "@/components/ui/command";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
@@ -13,6 +13,7 @@ import { debounce } from "lodash";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createInvoice } from "@/actions/create-invoice";
+import { updateInvoice } from "@/actions/update-invoice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useStore } from "@/store/useStore";
 import {
@@ -49,7 +50,11 @@ import {
   Copy,
 } from "lucide-react";
 import { cn, currencyFormatter } from "@/lib/utils";
-import type { InvoiceDataRequest } from "@/types/invoice";
+import type {
+  InvoiceDataRequest,
+  InvoiceItemRequest,
+  InvoiceUpdateRequest,
+} from "@/types/invoice";
 import { MODES } from "@/components/sales/data";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -99,7 +104,26 @@ type Customer = {
   address: string;
 };
 
-export function InvoiceForm() {
+interface InvoiceFormInvoice {
+  id: number;
+  createdAt: Date;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  cashierName: string;
+  paymentMode: string;
+  warrantyPeriod: string;
+  deliveryRequired: boolean;
+  items: InvoiceItemRequest[];
+}
+
+function toLocalDateTime(date: Date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
   const { data: session } = useSession();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -108,19 +132,37 @@ export function InvoiceForm() {
   const [isSearching, setIsSearching] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [deliveryRequired, setDeliveryRequired] = useState(false);
+  const [createdAt, setCreatedAt] = useState(
+    invoice ? toLocalDateTime(invoice.createdAt) : "",
+  );
   const [deliveryShare, setDeliveryShare] = useState<{
     invoiceId: number;
     otp: string;
     expiresAt: Date;
     whatsappUrl: string;
   } | null>(null);
-  const { items, deleteItem, clearItems } = useStore();
+  const { items, deleteItem, clearItems, setItems } = useStore();
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues,
     mode: "onChange",
   });
+
+  useEffect(() => {
+    if (!invoice) return;
+
+    form.reset({
+      customerName: invoice.customerName,
+      contact: invoice.customerPhone,
+      address: invoice.customerAddress,
+      mode: invoice.paymentMode,
+      warranty: invoice.warrantyPeriod,
+    });
+    setCreatedAt(toLocalDateTime(invoice.createdAt));
+    setDeliveryRequired(invoice.deliveryRequired);
+    setItems(invoice.items);
+  }, [form, invoice, setItems]);
 
   const searchCustomers = useCallback(async (query: string) => {
     if (query.length < 2) {
@@ -171,16 +213,38 @@ export function InvoiceForm() {
     items.reduce((total, item) => total + item.quantity, 0);
 
   async function onSubmit(
-    data: InvoiceFormValues & {
-      customerName: string;
-      contact: string;
-      address: string;
-      mode: string;
-      warranty: string;
-    },
+    data: InvoiceFormValues,
   ) {
     setIsLoading(true);
     try {
+      if (invoice) {
+        const updateData: InvoiceUpdateRequest = {
+          createdAt: new Date(createdAt).toISOString(),
+          cashierName: invoice.cashierName,
+          totalAmount: calculateTotal(),
+          totalProfit: calculateProfit(),
+          totalQuantity: calculateQuantity(),
+          items,
+          customerName: data.customerName,
+          customerPhone: data.contact,
+          customerAddress: data.address,
+          paymentMode: data.mode,
+          warrantyPeriod: data.warranty,
+        };
+        const response = await updateInvoice(invoice.id, updateData);
+        if (response.status !== "success") {
+          toast.error("Unable to update invoice", {
+            description: response.message,
+          });
+          return;
+        }
+
+        toast.success("Invoice updated successfully.");
+        clearItems();
+        router.push(`/dashboard/view-invoice/${invoice.id}`);
+        return;
+      }
+
       const invoiceData: InvoiceDataRequest = {
         cashierName: session?.user?.name || "Sajjad Shaikh",
         totalAmount: calculateTotal(),
@@ -309,7 +373,9 @@ export function InvoiceForm() {
           </div>
         )}
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold">Item List</h1>
+          <h1 className="text-xl font-bold">
+            {invoice ? "Invoice Items" : "Item List"}
+          </h1>
           <Badge variant="outline" className="text-xs">
             {items.length} {items.length === 1 ? "item" : "items"}
           </Badge>
@@ -646,34 +712,56 @@ export function InvoiceForm() {
               )}
             />
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-            <div className="space-y-1">
-              <FormLabel htmlFor="delivery-required" className="flex items-center gap-2">
-                <Truck className="size-4" />
-                Delivery required
-              </FormLabel>
-              <p className="text-sm text-muted-foreground">
-                Turn on to create a one-time 6-digit code.
-              </p>
+          {invoice && (
+            <div className="space-y-2">
+              <label
+                htmlFor="invoice-created-at"
+                className="text-sm font-medium leading-none"
+              >
+                Invoice date and time
+              </label>
+              <Input
+                id="invoice-created-at"
+                type="datetime-local"
+                value={createdAt}
+                onChange={(event) => setCreatedAt(event.target.value)}
+                required
+              />
             </div>
-            <Switch
-              id="delivery-required"
-              checked={deliveryRequired}
-              onCheckedChange={setDeliveryRequired}
-              aria-label="Delivery required"
-            />
-          </div>
+          )}
+          {!invoice && (
+            <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+              <div className="space-y-1">
+                <FormLabel
+                  htmlFor="delivery-required"
+                  className="flex items-center gap-2"
+                >
+                  <Truck className="size-4" />
+                  Delivery required
+                </FormLabel>
+                <p className="text-sm text-muted-foreground">
+                  Turn on to create a one-time 6-digit code.
+                </p>
+              </div>
+              <Switch
+                id="delivery-required"
+                checked={deliveryRequired}
+                onCheckedChange={setDeliveryRequired}
+                aria-label="Delivery required"
+              />
+            </div>
+          )}
           <Button
             className="w-full"
             type="submit"
-            disabled={isLoading || items.length === 0}
+            disabled={isLoading || items.length === 0 || (!!invoice && !createdAt)}
           >
             {isLoading ? (
               <Loader2 className="mr-2 size-4 animate-spin" />
             ) : (
               <Plus className="mr-2 size-4" />
             )}
-            Create Invoice
+            {invoice ? "Save Invoice" : "Create Invoice"}
           </Button>
         </form>
       </div>

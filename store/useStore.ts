@@ -16,6 +16,7 @@ interface Item {
 interface StoreState {
   items: InvoiceItemRequest[];
   addItem: (item: InvoiceItemRequest) => void;
+  setItems: (items: InvoiceItemRequest[]) => void;
   deleteItem: (itemCode: string) => void;
   clearItems: () => void;
 }
@@ -23,6 +24,7 @@ interface StoreState {
 export const useStore = create<StoreState>((set) => ({
   items: [],
   addItem: (item) => set((state) => ({ items: [...state.items, item] })),
+  setItems: (items) => set({ items }),
   deleteItem: (itemCode) => set((state) => ({
     items: state.items.filter((item) => item.code !== itemCode)
   })),

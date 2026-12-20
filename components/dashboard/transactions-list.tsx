@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { formatDistance, startOfDay, endOfDay, format } from "date-fns";
 import useSWR from "swr";
 import { Blobatar } from "@blobatar/react";
-import { dateFormat } from "@/constants/date";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { currencyFormatter, getRandomNumber } from "@/lib/utils";
 import { apiUrls } from "@/lib/api-urls"; // ✅ assuming you have invoice API urls
 import { fetchInvoices } from "@/actions/fetch-invoices";
+import { getStoreDateString } from "@/lib/store-date";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -27,9 +26,8 @@ export default async function TransactionsList({
 }: {
   showRowsNumber: number;
 }) {
-  const todayStart = format(startOfDay(new Date()), dateFormat);
-  const todayEnd = format(endOfDay(new Date()), dateFormat);
-  const result = await fetchInvoices(todayStart, todayEnd);
+  const today = getStoreDateString();
+  const result = await fetchInvoices(today, today);
 
   const invoices = result?.data || [];
 

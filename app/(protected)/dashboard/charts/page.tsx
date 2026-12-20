@@ -11,10 +11,9 @@ import { RadialTextChart } from "@/components/charts/radial-text-chart";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { PieChartDonut } from "@/components/charts/pie-chart";
 import { fetchInvoices } from "@/actions/fetch-invoices";
-import { dateFormat } from "@/constants/date";
 import { DateFilter } from "@/components/charts/date-filter"
 
-import { endOfDay, format, startOfDay, startOfYear } from "date-fns";
+import { getStoreDateString, getStoreYearDateRange } from "@/lib/store-date";
 
 export const metadata = constructMetadata({
   title: "Charts | Famous Bag",
@@ -27,8 +26,9 @@ export default async function ChartsPage({
   searchParams: { from?: string; to?: string }
 }) {
   // Get date range from search params or use defaults
-  const from = searchParams.from || format(startOfYear(new Date()), dateFormat)
-  const to = searchParams.to || format(endOfDay(new Date()), dateFormat)
+  const defaultRange = getStoreYearDateRange();
+  const from = searchParams.from || defaultRange.from;
+  const to = searchParams.to || getStoreDateString();
 
   // Fetch data based on date range
   const result = await fetchInvoices(from, to)
