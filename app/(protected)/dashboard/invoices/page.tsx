@@ -5,8 +5,7 @@ import { constructMetadata } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { EmptyPlaceholder } from "@/components/shared/empty-placeholder";
-import { columns } from "@/components/sales/columns"
-import { DataTable } from "@/components/sales/data-table"
+import { InvoiceDataTable } from "@/components/sales/invoice-data-table";
 import { DataTableMobile } from "@/components/sales/data-table-mobile";
 import { getCurrentUser } from "@/lib/session";
 import { getStoreYearDateRange } from "@/lib/store-date";
@@ -39,7 +38,7 @@ export default async function SalesDataPage() {
       </EmptyPlaceholder>
       )}
       <div className="mx-auto w-full">
-        <DataTable columns={columns(canEdit)} data={result?.data ?? []} />
+        <InvoiceDataTable data={result?.data ?? []} canEdit={canEdit} />
         <DataTableMobile data={result?.data ?? []} canEdit={canEdit} />
       </div>
     </>
