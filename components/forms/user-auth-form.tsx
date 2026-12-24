@@ -46,6 +46,12 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
     setIsLoading(false);
 
     if (!signInResult?.ok) {
+      if (signInResult?.error === "AccessDenied") {
+        return toast.error("Registration is invite-only.", {
+          description:
+            "This email is not approved for a new account. Please contact the shop admin to request access."
+        });
+      }
       return toast.error("Something went wrong.", {
         description: "Your sign in request failed. Please try again."
       });
@@ -58,6 +64,12 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
 
   return (
     <div className={cn("grid gap-6", className)} {...props}>
+      {searchParams?.get("error") === "AccessDenied" && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-center text-sm text-red-700">
+          Registration is invite-only. This email is not approved for a new
+          account — please contact the shop admin to request access.
+        </p>
+      )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-2">
           <div className="grid gap-1">
