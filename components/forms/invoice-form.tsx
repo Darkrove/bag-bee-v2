@@ -105,7 +105,7 @@ type Customer = {
   address: string;
 };
 
-interface InvoiceFormInvoice {
+export interface InvoiceFormInvoice {
   id: number;
   createdAt: Date;
   customerName: string;
@@ -162,6 +162,8 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
   useEffect(() => {
     if (useStore.getState().ownerKey !== sessionKey) {
       if (invoice) {
+        // Claim first (it resets the preview), then seed form + preview.
+        useStore.getState().beginSession(sessionKey, invoice.items);
         form.reset({
           customerName: invoice.customerName,
           contact: invoice.customerPhone,
@@ -171,13 +173,22 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
         });
         setCreatedAt(toLocalDateTime(invoice.createdAt));
         setDeliveryRequired(invoice.deliveryRequired);
-        useStore.getState().beginSession(sessionKey, invoice.items);
+        useStore.getState().setPreview({
+          invoiceId: invoice.id,
+          customerName: invoice.customerName,
+          contact: invoice.customerPhone,
+          address: invoice.customerAddress,
+          mode: invoice.paymentMode,
+          warranty: invoice.warrantyPeriod,
+          deliveryRequired: invoice.deliveryRequired,
+          createdAt: toLocalDateTime(invoice.createdAt),
+        });
       } else {
         // Create Invoice always starts clean: no items, blank customer.
+        useStore.getState().beginSession(sessionKey, []);
         form.reset({ ...defaultValues, mode: "", warranty: "" });
         setDeliveryRequired(false);
         setDeliveryShare(null);
-        useStore.getState().beginSession(sessionKey, []);
       }
     }
     return () => {
@@ -199,6 +210,30 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     setSearchQuery("");
     setCustomers([]);
   }, [clearSignal, form]);
+
+  // Mirror customer/payment fields into the store so the live invoice
+  // preview (right column on desktop, Preview tab on mobile) updates as
+  // Metro types. This is display-only; submission still uses form data.
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      useStore.getState().setPreview({
+        customerName: values.customerName ?? "",
+        contact: values.contact ?? "",
+        address: values.address ?? "",
+        mode: values.mode ?? "",
+        warranty: values.warranty ?? "",
+      });
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
+
+  useEffect(() => {
+    useStore.getState().setPreview({
+      deliveryRequired,
+      createdAt: invoice ? createdAt : "",
+      invoiceId: invoice ? invoice.id : null,
+    });
+  }, [deliveryRequired, createdAt, invoice]);
 
   const searchCustomers = useCallback(async (query: string) => {
     if (query.length < 2) {
@@ -253,6 +288,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     data: InvoiceFormValues,
   ) {
     setIsLoading(true);
+    useStore.getState().setPreview({ isSubmitting: true });
     try {
       if (invoice) {
         const updateData: InvoiceUpdateRequest = {
@@ -346,6 +382,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
       });
     } finally {
       setIsLoading(false);
+      useStore.getState().setPreview({ isSubmitting: false });
     }
   }
 
@@ -410,9 +447,9 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
           </div>
         )}
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold">
+          <h2 className="text-xl font-bold">
             {invoice ? "Invoice Items" : "Item List"}
-          </h1>
+          </h2>
           <Badge variant="outline" className="text-xs">
             {items.length} {items.length === 1 ? "item" : "items"}
           </Badge>
@@ -503,13 +540,13 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
 
       <div className="my-6">
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold">Customer Details</h1>
+          <h2 className="text-xl font-bold">Customer Details</h2>
           <Popover
             open={customerSearchOpen}
             onOpenChange={setCustomerSearchOpen}
           >
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2">
+              <Button variant="outline" size="sm" className="min-h-11 gap-2">
                 <Search className="size-4" />
                 <span className="hidden sm:inline">Find Customer</span>
               </Button>
@@ -600,7 +637,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
           </Popover>
         </div>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <form id="invoice-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <FormField
               control={form.control}
@@ -663,7 +700,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between",
+                            "min-h-11 w-full justify-between",
                             !field.value && "text-muted-foreground",
                           )}
                         >
@@ -725,7 +762,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between",
+                            "min-h-11 w-full justify-between",
                             !field.value && "text-muted-foreground",
                           )}
                         >
@@ -824,8 +861,11 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               edit before creating the invoice.
             </p>
           )}
+          {/* On mobile the sticky bottom bar in InvoiceWorkspace submits
+              this form (form="invoice-form"); keep this button for lg+. */}
+          <div className="hidden lg:block">
           <Button
-            className="w-full"
+            className="min-h-11 w-full"
             type="submit"
             disabled={
               isLoading ||
@@ -841,6 +881,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
             )}
             {invoice ? "Save Invoice" : "Create Invoice"}
           </Button>
+          </div>
         </form>
       </div>
     </Form>

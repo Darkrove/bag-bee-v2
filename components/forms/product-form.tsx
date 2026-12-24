@@ -253,7 +253,7 @@ export function ProductForm() {
                         variant="outline"
                         role="combobox"
                         className={cn(
-                          "w-[200px] justify-between",
+                          "min-h-11 w-full justify-between",
                           !field.value && "text-muted-foreground",
                         )}
                       >
@@ -318,7 +318,7 @@ export function ProductForm() {
                         variant="outline"
                         role="combobox"
                         className={cn(
-                          "w-[200px] justify-between",
+                          "min-h-11 w-full justify-between",
                           !field.value && "text-muted-foreground",
                         )}
                       >
@@ -467,7 +467,7 @@ export function ProductForm() {
           Fields marked <span className="text-destructive">*</span> are required.
         </p>
         <div className="flex gap-2">
-          <Button className="w-full" type="submit" disabled={isLoading}>
+          <Button className="min-h-11 w-full" type="submit" disabled={isLoading}>
             {isLoading ? (
               <Loader2 className="mr-2 size-4 animate-spin" />
             ) : editingIndex !== null ? (
@@ -491,7 +491,7 @@ export function ProductForm() {
       </form>
       <div className="mt-2">
         <Button
-          className="w-full"
+          className="min-h-11 w-full"
           variant="destructive"
           onClick={() => {
             form.reset(emptyItemValues);

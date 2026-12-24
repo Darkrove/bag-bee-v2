@@ -1,10 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { getInvoiceById } from "@/actions/fetch-invoice-by-id";
-import { DashboardHeader } from "@/components/dashboard/header";
-import { InvoiceForm } from "@/components/forms/invoice-form";
-import { ProductForm } from "@/components/forms/product-form";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InvoiceWorkspace } from "@/components/forms/invoice-workspace";
 import { getCurrentUser } from "@/lib/session";
 import { constructMetadata } from "@/lib/utils";
 
@@ -51,36 +48,5 @@ export default async function EditInvoicePage({
     })),
   };
 
-  return (
-    <>
-      <DashboardHeader
-        heading={`Edit Invoice #${invoice.id}`}
-        text="Update invoice details, items, or issue date."
-      />
-      <section className="grid items-center gap-6">
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <Card>
-            <CardHeader className="flex w-full flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xl font-bold md:text-2xl">
-                Choose Product
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ProductForm />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex w-full flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xl font-bold md:text-2xl">
-                Edit Invoice
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <InvoiceForm invoice={invoice} />
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-    </>
-  );
+  return <InvoiceWorkspace invoice={invoice} />;
 }
