@@ -17,7 +17,6 @@ export const sidebarLinks: SidebarNavItem[] = [
       { href: "/dashboard/create-invoice", icon: "receiptIndianRupee", title: "Create Invoice"},
       { href: "/dashboard/invoices", icon: "table", title: "Invoices"},
       { href: "/dashboard/customers", icon: "usersRound", title: "Customers"},
-      { href: "/dashboard/data", icon: "database", title: "Data", disabled: true}, 
       {
         href: "/admin/users",
         icon: "usersRound",
@@ -50,7 +49,6 @@ export const sidebarLinks: SidebarNavItem[] = [
         href: "/admin/orders",
         icon: "package",
         title: "Orders",
-        badge: 2,
         authorizeOnly: UserRole.ADMIN,
       },
       {

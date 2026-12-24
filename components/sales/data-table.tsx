@@ -45,6 +45,7 @@ export function DataTable<TData, TValue>({
     []
   )
   const [sorting, setSorting] = React.useState<SortingState>([])
+  const [globalFilter, setGlobalFilter] = React.useState("")
 
   const table = useReactTable({
     data,
@@ -54,6 +55,18 @@ export function DataTable<TData, TValue>({
       columnVisibility,
       rowSelection,
       columnFilters,
+      globalFilter,
+    },
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: (row, _columnId, filterValue) => {
+      const query = String(filterValue).trim().toLowerCase()
+      if (!query) return true
+      const invoice = row.original as InvoiceData
+      return (
+        String(invoice.id).includes(query) ||
+        invoice.customerName?.toLowerCase().includes(query) ||
+        invoice.customerPhone?.toLowerCase().includes(query)
+      )
     },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,

@@ -1,5 +1,6 @@
 "use server"
 
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { Customer, Invoice } from "@prisma/client";
 import { getStoreDateRange } from "@/lib/store-date";
@@ -9,6 +10,11 @@ export async function fetchCustomers(
   toString: string,
 ): Promise<{ data: Customer[] }> {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return { data: [] };
+    }
+
     const { from, toExclusive } = getStoreDateRange(fromString, toString);
 
     const customers = await db.customer.findMany({
@@ -35,6 +41,11 @@ export async function fetchCustomerDetailsByIdWithInvoices(
   customerId: string,
 ): Promise<{ customer: CustomerWithInvoices | null; invoiceCount: number; amountPaid: number; lastPurchaseDate: Date | null }> {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return { customer: null, invoiceCount: 0, amountPaid: 0, lastPurchaseDate: null };
+    }
+
     const customer = await db.customer.findUnique({
       where: {
         id: customerId,
@@ -61,6 +72,11 @@ export async function fetchCustomerDetailsByIdWithInvoices(
 
 export async function fetchCustomerById(id: string): Promise<Customer | null> {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return null;
+    }
+
     const customer = await db.customer.findUnique({
       where: {
         id,

@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getStoreDateRange } from "@/lib/store-date";
 
 export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   try {
     const { searchParams } = request.nextUrl;
     const fromString = searchParams.get("from");
@@ -24,6 +33,7 @@ export async function GET(request: NextRequest) {
           lt: toExclusive,
         },
       },
+      orderBy: { id: "desc" },
       select: {
         id: true,
         customerName: true,
