@@ -91,7 +91,7 @@ export function ProductForm() {
   const items = useStore((state) => state.items);
   const addItem = useStore((state) => state.addItem);
   const updateItem = useStore((state) => state.updateItem);
-  const clearItems = useStore((state) => state.clearItems);
+  const requestClearAll = useStore((state) => state.requestClearAll);
   const editingIndex = useStore((state) => state.editingIndex);
   const setEditingIndex = useStore((state) => state.setEditingIndex);
   const formTopRef = useRef<HTMLDivElement>(null);
@@ -494,8 +494,10 @@ export function ProductForm() {
           className="w-full"
           variant="destructive"
           onClick={() => {
-form.reset(emptyItemValues);
-            clearItems();
+            form.reset(emptyItemValues);
+            // Clears the item list + editing state and signals the invoice
+            // form to reset customer/payment/warranty fields too.
+            requestClearAll();
           }}
         >
           <Trash className="mr-2 size-4" />
