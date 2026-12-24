@@ -13,6 +13,31 @@ interface Item {
   dealerCode: string;
 }
 
+export interface InvoicePreviewState {
+  invoiceId: number | null;
+  customerName: string;
+  contact: string;
+  address: string;
+  mode: string;
+  warranty: string;
+  deliveryRequired: boolean;
+  /** datetime-local value when editing; empty for a new invoice (today). */
+  createdAt: string;
+  isSubmitting: boolean;
+}
+
+export const emptyPreview: InvoicePreviewState = {
+  invoiceId: null,
+  customerName: "",
+  contact: "",
+  address: "",
+  mode: "",
+  warranty: "",
+  deliveryRequired: false,
+  createdAt: "",
+  isSubmitting: false,
+};
+
 interface StoreState {
   items: InvoiceItemRequest[];
   editingIndex: number | null;
@@ -33,6 +58,15 @@ interface StoreState {
    * its customer/payment/warranty fields.
    */
   clearSignal: number;
+  /**
+   * Live snapshot of the customer/payment fields for the invoice preview.
+   * The invoice form owns these fields (react-hook-form); it mirrors them
+   * here so the preview column / mobile preview tab can render alongside
+   * the form without lifting the whole form state up. Reset with the
+   * session so one invoice's details never preview on another screen.
+   */
+  preview: InvoicePreviewState;
+  setPreview: (preview: Partial<InvoicePreviewState>) => void;
   addItem: (item: InvoiceItemRequest) => void;
   updateItem: (index: number, item: InvoiceItemRequest) => void;
   setItems: (items: InvoiceItemRequest[]) => void;
@@ -55,6 +89,9 @@ export const useStore = create<StoreState>((set) => ({
   editingIndex: null,
   ownerKey: null,
   clearSignal: 0,
+  preview: emptyPreview,
+  setPreview: (preview) =>
+    set((state) => ({ preview: { ...state.preview, ...preview } })),
   addItem: (item) => set((state) => ({ items: [...state.items, item] })),
   updateItem: (index, item) => set((state) => ({
     items: state.items.map((existing, i) => (i === index ? item : existing)),
@@ -73,20 +110,26 @@ export const useStore = create<StoreState>((set) => ({
   // Note: clearItems deliberately keeps ownerKey — it is used after a
   // successful create/save while the same form session is still mounted,
   // and that session must still release (and clear) the store on unmount.
-  clearItems: () => set({ items: [], editingIndex: null }),
+  clearItems: () =>
+    set((state) => ({
+      items: [],
+      editingIndex: null,
+      preview: { ...emptyPreview, invoiceId: state.preview.invoiceId },
+    })),
   setEditingIndex: (editingIndex) => set({ editingIndex }),
   beginSession: (ownerKey, items) =>
-    set({ ownerKey, items, editingIndex: null }),
+    set({ ownerKey, items, editingIndex: null, preview: emptyPreview }),
   endSession: (ownerKey) =>
     set((state) =>
       state.ownerKey === ownerKey
-        ? { ownerKey: null, items: [], editingIndex: null }
+        ? { ownerKey: null, items: [], editingIndex: null, preview: emptyPreview }
         : state,
     ),
   requestClearAll: () =>
     set((state) => ({
       items: [],
       editingIndex: null,
+      preview: { ...emptyPreview, invoiceId: state.preview.invoiceId, createdAt: state.preview.createdAt },
       clearSignal: state.clearSignal + 1,
     })),
 }));
