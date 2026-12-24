@@ -2,6 +2,7 @@ import { getInvoiceById, InvoicesResponse } from "@/actions/fetch-invoice-by-id"
 import InvoiceLayout from "@/components/invoice/invoice-layout";
 import { constructMetadata } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/session";
+import { isWhatsAppConfigured } from "@/lib/whatsapp-api";
 
 interface Props {
     params: {
@@ -29,6 +30,7 @@ export default async function ViewInvoicePage({ params: { billid } }: Props) {
                         invoiceItem={result.invoiceItems}
                         canEdit={user?.role === "ADMIN"}
                         canDelete={user?.role === "ADMIN"}
+                        whatsappConfigured={isWhatsAppConfigured()}
                     />
                 </section>
             </>

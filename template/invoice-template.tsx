@@ -9,8 +9,8 @@ import {
   Font
 } from "@react-pdf/renderer";
 import { addDays, format, parseISO } from "date-fns";
-import { Props } from "@/components/invoice/invoice-layout";
-import { InvoiceItem } from "@prisma/client";
+import type { Props } from "@/components/invoice/invoice-layout";
+import type { InvoiceItem } from "@prisma/client";
 
 interface Item {
   code: string;
@@ -34,10 +34,12 @@ interface InvoiceProps {
     mail: string;
     contact: string;
   };
+  /** Logo image source. Defaults to the public asset (browser). Server-side
+   * PDF rendering passes a data URI because relative paths don't resolve. */
+  logoSrc?: string;
 }
 
-const InvoiceTemplate = ({ invoice, invoiceItem, totalSales, me }: InvoiceProps) => {
-  console.log(invoice);
+const InvoiceTemplate = ({ invoice, invoiceItem, totalSales, me, logoSrc = "/assets/logo.png" }: InvoiceProps) => {
   const styles = StyleSheet.create({
     page: {
       fontSize: 11,
@@ -64,7 +66,7 @@ const InvoiceTemplate = ({ invoice, invoiceItem, totalSales, me }: InvoiceProps)
 
     reportTitle: { fontSize: 16, textAlign: "center" },
 
-    addressTitle: { fontSize: 11, fontStyle: "bold" },
+    addressTitle: { fontSize: 11, fontWeight: "bold" },
 
     invoice: { fontWeight: "bold", fontSize: 20 },
 
@@ -75,7 +77,7 @@ const InvoiceTemplate = ({ invoice, invoiceItem, totalSales, me }: InvoiceProps)
     theader: {
       marginTop: 20,
       fontSize: 10,
-      fontStyle: "bold",
+      fontWeight: "bold",
       paddingTop: 4,
       paddingLeft: 7,
       flex: 1,
@@ -114,7 +116,7 @@ const InvoiceTemplate = ({ invoice, invoiceItem, totalSales, me }: InvoiceProps)
     <View style={styles.titleContainer}>
       <View style={styles.spaceBetween}>
         <View style={{ display: "flex", flexDirection: "column" }}>
-          <Image style={{ width: 30 }} src="/assets/logo.png" />
+          <Image style={{ width: 30 }} src={logoSrc} />
           <Text
             style={{
               fontSize: 15,

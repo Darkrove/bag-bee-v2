@@ -5,6 +5,7 @@ import { constructMetadata } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { InvoiceForm } from "@/components/forms/invoice-form"
 import { ProductForm } from "@/components/forms/product-form"
+import { isWhatsAppConfigured } from "@/lib/whatsapp-api"
 
 export const metadata = constructMetadata({
   title: "Create Invoice | Famous Bag",
@@ -36,7 +37,7 @@ export default function InvoicePage() {
               <Receipt className="size-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <InvoiceForm />
+              <InvoiceForm whatsappConfigured={isWhatsAppConfigured()} />
             </CardContent>
           </Card>
         </div>

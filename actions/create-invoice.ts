@@ -8,6 +8,7 @@ import {
   hashDeliveryOtp,
 } from "@/lib/delivery-otp"
 import { revalidatePath } from "next/cache"
+import { sendInvoiceOnWhatsApp } from "@/lib/whatsapp-api"
 import type { InvoiceDataRequest } from "@/types/invoice"
 
 export async function createInvoice(data: InvoiceDataRequest) {
@@ -93,12 +94,24 @@ export async function createInvoice(data: InvoiceDataRequest) {
           })),
         },
       },
+      include: { items: true },
     })
+
+    // WhatsApp sending happens after the invoice is saved and can never
+    // fail invoice creation: sendInvoiceOnWhatsApp catches all errors and
+    // returns sent / failed / skipped.
+    const whatsapp = data.sendWhatsApp
+      ? await sendInvoiceOnWhatsApp(invoice, invoice.items)
+      : {
+          status: "skipped" as const,
+          message: "WhatsApp sending was turned off for this invoice.",
+        }
 
     revalidatePath("/dashboard/invoices")
     return {
       status: "success",
       id: invoice.id,
+      whatsapp,
       deliveryOtp: deliveryOtp ?? undefined,
       deliveryOtpExpiresAt: deliveryOtpExpiresAt ?? undefined,
     }

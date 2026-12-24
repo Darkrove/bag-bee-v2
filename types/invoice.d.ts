@@ -18,6 +18,8 @@ export interface InvoiceItemRequest {
     paymentMode: string;
     warrantyPeriod: string;
     deliveryRequired: boolean;
+    /** Send the invoice PDF to the customer on WhatsApp after creation. */
+    sendWhatsApp?: boolean;
     cashierName: string;
     totalAmount: number;
     totalProfit: number;

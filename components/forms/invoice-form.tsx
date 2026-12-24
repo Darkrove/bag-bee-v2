@@ -62,6 +62,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent } from "@/components/ui/card";
 import { Icons } from "@/components/shared/icons";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { createWhatsAppDraftUrl } from "@/lib/whatsapp";
 
 const formSchema = z.object({
@@ -124,7 +125,13 @@ function toLocalDateTime(date: Date) {
     .slice(0, 16);
 }
 
-export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
+export function InvoiceForm({
+  invoice,
+  whatsappConfigured = false,
+}: {
+  invoice?: InvoiceFormInvoice;
+  whatsappConfigured?: boolean;
+}) {
   const { data: session } = useSession();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -133,6 +140,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
   const [isSearching, setIsSearching] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [deliveryRequired, setDeliveryRequired] = useState(false);
+  const [sendWhatsApp, setSendWhatsApp] = useState(true);
   const [createdAt, setCreatedAt] = useState(
     invoice ? toLocalDateTime(invoice.createdAt) : "",
   );
@@ -259,6 +267,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
         paymentMode: data.mode,
         warrantyPeriod: data.warranty,
         deliveryRequired,
+        sendWhatsApp: sendWhatsApp && whatsappConfigured,
       };
       const response = await createInvoice(invoiceData);
       if (response.status === "success") {
@@ -286,6 +295,21 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
           });
         } else {
           setDeliveryShare(null);
+        }
+        if (sendWhatsApp && whatsappConfigured && response.whatsapp) {
+          if (response.whatsapp.status === "sent") {
+            toast.success("WhatsApp", {
+              description: response.whatsapp.message,
+            });
+          } else if (response.whatsapp.status === "failed") {
+            toast.error("WhatsApp", {
+              description: `${response.whatsapp.message} You can resend from the invoice page.`,
+            });
+          } else {
+            toast.info("WhatsApp", {
+              description: response.whatsapp.message,
+            });
+          }
         }
         toast.success("Success", {
           description: "Invoice created successfully.",
@@ -748,6 +772,34 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                 onChange={(event) => setCreatedAt(event.target.value)}
                 required
               />
+            </div>
+          )}
+          {!invoice && (
+            <div className="flex items-start gap-3 rounded-lg border p-4">
+              <Checkbox
+                id="send-whatsapp"
+                checked={sendWhatsApp && whatsappConfigured}
+                disabled={!whatsappConfigured}
+                onCheckedChange={(checked) =>
+                  setSendWhatsApp(checked === true)
+                }
+                aria-label="Send invoice on WhatsApp"
+                className="mt-1"
+              />
+              <div className="space-y-1">
+                <FormLabel
+                  htmlFor="send-whatsapp"
+                  className="flex items-center gap-2"
+                >
+                  <Icons.whatsapp className="size-4" />
+                  Send invoice on WhatsApp
+                </FormLabel>
+                <p className="text-sm text-muted-foreground">
+                  {whatsappConfigured
+                    ? "Sends the invoice PDF to the customer's contact number. Needs a valid WhatsApp number and the customer's consent."
+                    : "WhatsApp is not configured yet — see docs/whatsapp-setup.md. Invoices will be created as usual."}
+                </p>
+              </div>
             </div>
           )}
           {!invoice && (

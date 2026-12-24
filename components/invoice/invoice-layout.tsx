@@ -28,6 +28,7 @@ import { currencyFormatter } from "@/lib/utils";
 import { DeliveryStatus } from "@/components/invoice/delivery-status";
 import { createWhatsAppDraftUrl } from "@/lib/whatsapp";
 import { deleteInvoice } from "@/actions/delete-invoice";
+import { sendInvoiceWhatsApp } from "@/actions/send-invoice-whatsapp";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -60,13 +61,15 @@ export interface Props {
   invoiceItem: InvoiceItem[];
   canEdit: boolean;
   canDelete: boolean;
+  whatsappConfigured?: boolean;
 }
 
-const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
+const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete, whatsappConfigured = false }: Props) => {
   const componentRef = useRef(null);
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
   const data = {
     me: {
       name: "Famous Bag House",
@@ -104,6 +107,26 @@ const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
       "https://www.isro.gov.in/media_isro/pdf/Missions/LVM3/LVM3M4_Chandrayaan3_brochure.pdf",
     ),
   };
+
+  async function handleSendWhatsApp() {
+    setIsSendingWhatsApp(true);
+    try {
+      const result = await sendInvoiceWhatsApp(invoice.id);
+      if (result.status === "sent") {
+        toast.success("WhatsApp", { description: result.message });
+      } else if (result.status === "failed") {
+        toast.error("WhatsApp", { description: result.message });
+      } else {
+        toast.info("WhatsApp", { description: result.message });
+      }
+    } catch {
+      toast.error("WhatsApp", {
+        description: "Could not send the invoice on WhatsApp. Please try again.",
+      });
+    } finally {
+      setIsSendingWhatsApp(false);
+    }
+  }
 
   async function handleDelete() {
     setIsDeleting(true);
@@ -148,6 +171,25 @@ const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
                     <span className="sr-only">Share</span>
                     <Share className="size-4" />
                   </Link>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={!whatsappConfigured || isSendingWhatsApp}
+                    onClick={handleSendWhatsApp}
+                    title={
+                      whatsappConfigured
+                        ? "Send invoice PDF to the customer on WhatsApp"
+                        : "WhatsApp is not configured yet — see docs/whatsapp-setup.md"
+                    }
+                  >
+                    {isSendingWhatsApp ? (
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                    ) : (
+                      <Icons.whatsapp className="mr-2 size-4" />
+                    )}
+                    <span className="hidden sm:inline">Send on WhatsApp</span>
+                    <span className="sm:hidden">WhatsApp</span>
+                  </Button>
                   <ReactToPrint
                     bodyClass="invoice"
                     trigger={() => (
