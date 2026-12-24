@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Loader2, Luggage, Plus, Receipt } from "lucide-react";
+import { Eye, EyeOff, Loader2, Plus } from "lucide-react";
 
 import {
   InvoiceForm,
@@ -10,16 +10,26 @@ import {
 import { ProductForm } from "@/components/forms/product-form";
 import { InvoicePreview } from "@/components/invoice/invoice-preview";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn, currencyFormatter } from "@/lib/utils";
 import { useStore } from "@/store/useStore";
 
 /**
  * Create/Edit Invoice layout, modelled on the reference Metro shared:
- * form on the left, live invoice preview on the right (sticky) with a
- * Hide/Show Preview toggle on desktop. On mobile the form and preview
- * become Form | Preview tabs, and a sticky bottom bar keeps the total
- * and Create/Save button in reach.
+ * left column = Header (customer search or manual details), payment
+ * mode + warranty, then item lines with an "+ Add Item" button opening
+ * a modal for the item fields; right column = live invoice preview
+ * (sticky) with a Hide/Show Preview toggle on desktop. On mobile the
+ * form and preview become Form | Preview tabs, the item modal is
+ * near-full-screen, and a sticky bottom bar keeps the total and
+ * Create/Save button in reach.
  *
  * Both columns stay mounted when hidden (CSS only), so switching tabs
  * or toggling the preview never loses form state.
@@ -34,6 +44,9 @@ export function InvoiceWorkspace({
 
   const items = useStore((state) => state.items);
   const editingIndex = useStore((state) => state.editingIndex);
+  const setEditingIndex = useStore((state) => state.setEditingIndex);
+  const itemModalOpen = useStore((state) => state.itemModalOpen);
+  const setItemModalOpen = useStore((state) => state.setItemModalOpen);
   const isSubmitting = useStore((state) => state.preview.isSubmitting);
   const total = items.reduce((sum, item) => sum + item.amount, 0);
   const submitDisabled =
@@ -42,7 +55,7 @@ export function InvoiceWorkspace({
   const title = invoice ? `Edit Invoice #${invoice.id}` : "Create Invoice";
   const subtitle = invoice
     ? "Update invoice details, items, or issue date."
-    : "Add items, fill in the customer, and check the preview.";
+    : "Enter customer details, payment and warranty, then add items.";
 
   return (
     <div className="pb-24 lg:pb-0">
@@ -125,30 +138,7 @@ export function InvoiceWorkspace({
           )}
         >
           <Card>
-            <CardHeader className="flex w-full flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xl font-bold md:text-2xl">
-                Add Item
-              </CardTitle>
-              <Luggage
-                className="size-6 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </CardHeader>
-            <CardContent>
-              <ProductForm />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex w-full flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xl font-bold md:text-2xl">
-                Invoice Details
-              </CardTitle>
-              <Receipt
-                className="size-6 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
               <InvoiceForm invoice={invoice} />
             </CardContent>
           </Card>
@@ -168,6 +158,45 @@ export function InvoiceWorkspace({
           <InvoicePreview />
         </div>
       </div>
+
+      {/* Add/Edit Item modal — item fields live here, not in the column */}
+      <Dialog
+        open={itemModalOpen}
+        onOpenChange={(open) => {
+          setItemModalOpen(open);
+          if (!open) {
+            // Closing without saving discards the edit in progress.
+            setEditingIndex(null);
+          }
+        }}
+      >
+        <DialogContent
+          className="h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-y-auto rounded-none p-4 sm:h-auto sm:max-h-[90dvh] sm:max-w-2xl sm:rounded-lg sm:p-6"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            document
+              .querySelector<HTMLElement>("[data-item-first-field]")
+              ?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            document.getElementById("add-item-button")?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {editingIndex !== null
+                ? `Edit Item ${editingIndex + 1}`
+                : "Add Item"}
+            </DialogTitle>
+            <DialogDescription>
+              Select the product category and dealer, then enter quantity,
+              price and code.
+            </DialogDescription>
+          </DialogHeader>
+          {itemModalOpen && <ProductForm />}
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile sticky total + submit bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
