@@ -2,7 +2,7 @@
 
 import { CommandInput } from "@/components/ui/command";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
@@ -142,7 +142,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     expiresAt: Date;
     whatsappUrl: string;
   } | null>(null);
-  const { items, deleteItem, clearItems, setItems, editingIndex, setEditingIndex } = useStore();
+  const { items, deleteItem, clearItems, editingIndex, setEditingIndex, clearSignal } = useStore();
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
@@ -150,20 +150,55 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     mode: "onChange",
   });
 
-  useEffect(() => {
-    if (!invoice) return;
+  // The item list lives in a global store shared with the product form, so
+  // each screen claims it on mount and releases it on unmount. Without
+  // this, backing out of Edit Invoice left that invoice's items (and the
+  // create form then showed them as if they were a new invoice's items).
+  // Ownership is keyed by session, so re-renders with a fresh `invoice`
+  // object don't reload (and wipe in-progress edits), while React
+  // strict-mode's mount/unmount/remount cycle simply re-claims and reloads.
+  const sessionKey = invoice ? `edit:${invoice.id}` : "create";
 
-    form.reset({
-      customerName: invoice.customerName,
-      contact: invoice.customerPhone,
-      address: invoice.customerAddress,
-      mode: invoice.paymentMode,
-      warranty: invoice.warrantyPeriod,
-    });
-    setCreatedAt(toLocalDateTime(invoice.createdAt));
-    setDeliveryRequired(invoice.deliveryRequired);
-    setItems(invoice.items);
-  }, [form, invoice, setItems]);
+  useEffect(() => {
+    if (useStore.getState().ownerKey !== sessionKey) {
+      if (invoice) {
+        form.reset({
+          customerName: invoice.customerName,
+          contact: invoice.customerPhone,
+          address: invoice.customerAddress,
+          mode: invoice.paymentMode,
+          warranty: invoice.warrantyPeriod,
+        });
+        setCreatedAt(toLocalDateTime(invoice.createdAt));
+        setDeliveryRequired(invoice.deliveryRequired);
+        useStore.getState().beginSession(sessionKey, invoice.items);
+      } else {
+        // Create Invoice always starts clean: no items, blank customer.
+        form.reset({ ...defaultValues, mode: "", warranty: "" });
+        setDeliveryRequired(false);
+        setDeliveryShare(null);
+        useStore.getState().beginSession(sessionKey, []);
+      }
+    }
+    return () => {
+      useStore.getState().endSession(sessionKey);
+    };
+    // `invoice` is captured for the session identified by sessionKey;
+    // re-running on every new invoice object would wipe in-progress edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKey]);
+
+  // "Clear All Fields" (in the product form) also resets the customer
+  // details here, not just the item list.
+  const clearSignalSeen = useRef(clearSignal);
+  useEffect(() => {
+    if (clearSignalSeen.current === clearSignal) return;
+    clearSignalSeen.current = clearSignal;
+    form.reset({ ...defaultValues, mode: "", warranty: "" });
+    setDeliveryRequired(false);
+    setSearchQuery("");
+    setCustomers([]);
+  }, [clearSignal, form]);
 
   const searchCustomers = useCallback(async (query: string) => {
     if (query.length < 2) {
@@ -389,51 +424,59 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                 <div
                   key={index}
                   className={cn(
-                    "flex flex-row justify-between rounded-md bg-muted/50 p-3 hover:bg-muted/80",
+                    "flex items-start gap-3 rounded-md bg-muted/50 p-3 hover:bg-muted/80",
                     editingIndex === index &&
                       "outline outline-2 outline-primary/60",
                   )}
                 >
-                  <div className="flex flex-col">
-                    <p className="font-medium">
-                      {item.productCategory}{" "}
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium leading-snug">
+                      {item.productCategory}
                       {item.note && (
                         <span className="text-muted-foreground">
+                          {" "}
                           ({item.note})
                         </span>
                       )}
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      {item.quantity} x ₹{item.price}
-                      {item.code && <> · Code {item.code}</>}
+                    <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
+                      <span className="whitespace-nowrap tabular-nums">
+                        {item.quantity} × ₹
+                        {item.price.toLocaleString("en-IN")}
+                      </span>
+                      {item.code && (
+                        <span className="break-all">· Code {item.code}</span>
+                      )}
                     </p>
                   </div>
-                  <div className="flex items-center">
-                    <h3 className="mr-4 font-bold">
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <p className="whitespace-nowrap font-bold tabular-nums">
                       {currencyFormatter.format(item.amount)}
-                    </h3>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-8 rounded-full"
-                      aria-label={`Edit item ${index + 1}: ${item.productCategory}`}
-                      title="Edit item"
-                      onClick={() => setEditingIndex(index)}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-8 rounded-full hover:bg-destructive hover:text-destructive-foreground"
-                      aria-label={`Remove item ${index + 1}: ${item.productCategory}`}
-                      title="Remove item"
-                      onClick={() => handleDelete(index)}
-                    >
-                      <Trash className="size-4" />
-                    </Button>
+                    </p>
+                    <div className="-mr-2 flex">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-10 rounded-full"
+                        aria-label={`Edit item ${index + 1}: ${item.productCategory}`}
+                        title="Edit item"
+                        onClick={() => setEditingIndex(index)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-10 rounded-full hover:bg-destructive hover:text-destructive-foreground"
+                        aria-label={`Remove item ${index + 1}: ${item.productCategory}`}
+                        title="Remove item"
+                        onClick={() => handleDelete(index)}
+                      >
+                        <Trash className="size-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -451,7 +494,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
           </ScrollArea>
           <div className="flex h-16 flex-row items-center justify-between bg-primary p-4">
             <p className="text-md font-bold text-primary-foreground">Total</p>
-            <p className="text-xl font-bold text-primary-foreground">
+            <p className="whitespace-nowrap text-xl font-bold tabular-nums text-primary-foreground">
               {currencyFormatter.format(calculateTotal())}
             </p>
           </div>
