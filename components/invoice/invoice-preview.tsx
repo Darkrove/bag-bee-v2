@@ -43,7 +43,7 @@ export function InvoicePreview() {
       className="overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm"
     >
       <div className="h-2 bg-[#8a79ab]" aria-hidden="true" />
-      <div className="space-y-5 p-5 sm:p-6">
+      <div className="space-y-5 p-5 sm:p-8">
         {/* Shop header */}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">

@@ -41,9 +41,6 @@ export const emptyPreview: InvoicePreviewState = {
 interface StoreState {
   items: InvoiceItemRequest[];
   editingIndex: number | null;
-  /** Whether the Add/Edit Item modal is open. */
-  itemModalOpen: boolean;
-  setItemModalOpen: (open: boolean) => void;
   /**
    * Which invoice form session currently owns the shared item list:
    * "create" for a new invoice, "edit:<id>" when editing an existing one,
@@ -64,8 +61,8 @@ interface StoreState {
   /**
    * Live snapshot of the customer/payment fields for the invoice preview.
    * The invoice form owns these fields (react-hook-form); it mirrors them
-   * here so the preview column / mobile preview tab can render alongside
-   * the form without lifting the whole form state up. Reset with the
+   * here so the full-width preview view can render without lifting the
+   * whole form state up. Reset with the
    * session so one invoice's details never preview on another screen.
    */
   preview: InvoicePreviewState;
@@ -90,8 +87,6 @@ interface StoreState {
 export const useStore = create<StoreState>((set) => ({
   items: [],
   editingIndex: null,
-  itemModalOpen: false,
-  setItemModalOpen: (itemModalOpen) => set({ itemModalOpen }),
   ownerKey: null,
   clearSignal: 0,
   preview: emptyPreview,
@@ -119,23 +114,21 @@ export const useStore = create<StoreState>((set) => ({
     set((state) => ({
       items: [],
       editingIndex: null,
-      itemModalOpen: false,
       preview: { ...emptyPreview, invoiceId: state.preview.invoiceId },
     })),
   setEditingIndex: (editingIndex) => set({ editingIndex }),
   beginSession: (ownerKey, items) =>
-    set({ ownerKey, items, editingIndex: null, itemModalOpen: false, preview: emptyPreview }),
+    set({ ownerKey, items, editingIndex: null, preview: emptyPreview }),
   endSession: (ownerKey) =>
     set((state) =>
       state.ownerKey === ownerKey
-        ? { ownerKey: null, items: [], editingIndex: null, itemModalOpen: false, preview: emptyPreview }
+        ? { ownerKey: null, items: [], editingIndex: null, preview: emptyPreview }
         : state,
     ),
   requestClearAll: () =>
     set((state) => ({
       items: [],
       editingIndex: null,
-      itemModalOpen: false,
       preview: { ...emptyPreview, invoiceId: state.preview.invoiceId, createdAt: state.preview.createdAt },
       clearSignal: state.clearSignal + 1,
     })),
