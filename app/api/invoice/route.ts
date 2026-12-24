@@ -5,10 +5,16 @@ import { NextRequest, NextResponse } from "next/server";
 import messages from "@/constants/messages";
 import { z } from "zod";
 
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getStoreDateRange } from "@/lib/store-date";
 
 export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { searchParams } = request.nextUrl;
 
   const fromString = searchParams.get("from") || "";
@@ -74,6 +80,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  // Editing an invoice is admin-only, matching the updateInvoice action.
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const {
       id,

@@ -63,8 +63,7 @@ export default async function TransactionsList({
         ) : (
           <div>
             {invoices
-              ?.slice(-showRowsNumber) // get last N
-              .reverse() // reverse to show latest first
+              ?.slice(0, showRowsNumber) // fetchInvoices is newest-first
               .map((invoice, index) => (
                 <div key={invoice.id} className="flex flex-col gap-3 pt-3">
                   <div className="flex items-center">

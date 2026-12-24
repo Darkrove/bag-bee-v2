@@ -5,6 +5,11 @@ import { auth } from "@/auth";
 
 export async function fetchProducts() {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const products = await db.product.findMany({
       orderBy: { label: "asc" },
     });
@@ -17,6 +22,11 @@ export async function fetchProducts() {
 
 export async function createProduct(label: string, value: string) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const product = await db.product.create({
       data: {
         label,
@@ -36,6 +46,11 @@ export async function updateProduct(
   value: string,
 ) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const product = await db.product.update({
       where: { id },
       data: {

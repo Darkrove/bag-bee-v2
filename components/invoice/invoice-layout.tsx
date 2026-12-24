@@ -73,7 +73,7 @@ const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
       address: (
         <span>
           Shop No. 5,
-          <br /> Ekta Appartment,
+          <br /> Ekta Apartment,
           <br /> Nehru Road,
           <br /> Opp. Ration Office,
           <br /> Dombivli East-421201
@@ -189,6 +189,7 @@ const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
                     <Link
                       href={`/dashboard/edit/${invoice.id}`}
                       className={buttonVariants({ variant: "secondary" })}
+                      aria-label={`Edit invoice #${invoice.id}`}
                     >
                       <span className="sr-only">Edit</span>
                       <Pencil className="size-4" />
@@ -287,7 +288,7 @@ const InvoiceLayout = ({ invoice, invoiceItem, canEdit, canDelete }: Props) => {
                       </dl>
                       <dl className="grid gap-x-3 text-right sm:grid-cols-5">
                         <dt className="col-span-3 font-semibold text-secondary-foreground">
-                          Warranty upto
+                          Warranty up to
                         </dt>
                         {parseInt(invoice.warrantyPeriod) > 0 ? (
                           <dd className="col-span-3 text-secondary-foreground/50 sm:col-span-2">

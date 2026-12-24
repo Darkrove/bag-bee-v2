@@ -15,8 +15,13 @@ export async function updateUserRole(userId: string, data: FormData) {
   try {
     const session = await auth();
 
-    if (!session?.user || session?.user.id !== userId) {
+    // Only admins may change roles, and never their own. (Previously any
+    // signed-in user could set their own role, including to ADMIN.)
+    if (!session?.user || session.user.role !== UserRole.ADMIN) {
       throw new Error("Unauthorized");
+    }
+    if (session.user.id === userId) {
+      throw new Error("Cannot change your own role");
     }
 
     const { role } = userRoleSchema.parse(data);

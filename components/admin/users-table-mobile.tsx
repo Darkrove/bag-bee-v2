@@ -26,6 +26,17 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { updateUserRoleAdmin } from "@/actions/update-user-role-admin";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 type UserData = Pick<User, "id" | "email" | "name" | "image" | "role" | "createdAt">;
@@ -178,6 +189,7 @@ const UsersTableToolbar = ({
 
 const UserDetailsCard = ({ user }: { user: UserData }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
 
   const handleRoleChange = async (newRole: UserRole) => {
     if (user.role === newRole) return;
@@ -264,7 +276,7 @@ const UserDetailsCard = ({ user }: { user: UserData }) => {
                   {Object.values(UserRole).map((role) => (
                     <DropdownMenuItem
                       key={role}
-                      onClick={() => handleRoleChange(role as UserRole)}
+                      onClick={() => setPendingRole(role as UserRole)}
                       disabled={isLoading || user.role === role}
                     >
                       {role}
@@ -289,6 +301,36 @@ const UserDetailsCard = ({ user }: { user: UserData }) => {
           </div>
         </div>
       </CardContent>
+      <AlertDialog
+        open={pendingRole !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRole(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Change user role?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Change {user.name || user.email || "this user"} from {user.role}{" "}
+              to {pendingRole}? Admins can manage users, products, dealers and
+              invoices.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isLoading || !pendingRole}
+              onClick={async () => {
+                if (!pendingRole) return;
+                await handleRoleChange(pendingRole);
+                setPendingRole(null);
+              }}
+            >
+              Change role
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 };

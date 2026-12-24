@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 
 export type DealerBillWithStrings = {
@@ -35,6 +36,11 @@ export type DealerWithHistory = {
 
 export async function fetchDealerDetails(id: string) {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const dealer = await db.dealer.findUnique({
       where: { id },
       include: {
@@ -93,6 +99,11 @@ export async function createDealerBill(
   billNumber?: string
 ) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const bill = await db.dealerBill.create({
       data: {
         dealerId,
@@ -116,6 +127,11 @@ export async function createDealerPayment(
   paymentMethod: "CASH" | "ONLINE" | "GR"
 ) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const payment = await db.dealerPayment.create({
       data: {
         dealerId,
@@ -139,6 +155,11 @@ export async function updateDealerBill(
   billNumber?: string
 ) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const bill = await db.dealerBill.update({
       where: { id: billId },
       data: {
@@ -162,6 +183,11 @@ export async function updateDealerPayment(
   paymentMethod: "CASH" | "ONLINE" | "GR"
 ) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     const payment = await db.dealerPayment.update({
       where: { id: paymentId },
       data: {
@@ -180,6 +206,11 @@ export async function updateDealerPayment(
 
 export async function deleteDealerBill(billId: number) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     await db.dealerBill.delete({
       where: { id: billId },
     });
@@ -193,6 +224,11 @@ export async function deleteDealerBill(billId: number) {
 
 export async function deleteDealerPayment(paymentId: number) {
   try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return { data: null, error: "Unauthorized" };
+    }
+
     await db.dealerPayment.delete({
       where: { id: paymentId },
     });

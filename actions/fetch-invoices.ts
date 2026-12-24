@@ -1,4 +1,5 @@
 "use server";
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getStoreDateRange } from "@/lib/store-date";
 import { Invoice, InvoiceItem } from "@prisma/client";
@@ -20,6 +21,11 @@ export async function fetchInvoices(
   toString: string,
 ): Promise<InvoicesResponse> {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return { status: "error" };
+    }
+
     const { from, toExclusive } = getStoreDateRange(fromString, toString);
 
     const invoices = await db.invoice.findMany({
@@ -41,7 +47,7 @@ export async function fetchInvoices(
       };
     });
 
-    data.sort((a, b) => a.id - b.id);
+    data.sort((a, b) => b.id - a.id); // newest first
 
     const totalSales = data.reduce((acc, curr) => acc + curr.totalAmount, 0);
     const totalProfit = data.reduce((acc, curr) => acc + curr.totalProfit, 0);

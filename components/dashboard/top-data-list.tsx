@@ -71,7 +71,7 @@ export default async function TopDataList() {
       />
       <TopListCard
         heading="Top Dealers"
-        title="Top 5 delaers by sales"
+        title="Top 5 dealers by sales"
         link="/admin/featured-dealers"
         data={topDealersWithPercentage}
         isDealer={true}
