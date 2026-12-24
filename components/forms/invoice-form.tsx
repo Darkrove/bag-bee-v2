@@ -142,7 +142,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     expiresAt: Date;
     whatsappUrl: string;
   } | null>(null);
-  const { items, deleteItem, clearItems, editingIndex, setEditingIndex, clearSignal, setItemModalOpen, requestClearAll } = useStore();
+  const { items, deleteItem, clearItems, editingIndex, setEditingIndex, clearSignal } = useStore();
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
@@ -211,9 +211,9 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     setCustomers([]);
   }, [clearSignal, form]);
 
-  // Mirror customer/payment fields into the store so the live invoice
-  // preview (right column on desktop, Preview tab on mobile) updates as
-  // Metro types. This is display-only; submission still uses form data.
+  // Mirror customer/payment fields into the store so the invoice
+  // preview updates as Metro types. Display-only; submission still
+  // uses the form data.
   useEffect(() => {
     const subscription = form.watch((values) => {
       useStore.getState().setPreview({
@@ -446,9 +446,101 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
             </div>
           </div>
         )}
-      <div>
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-xl font-bold">Header</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h1 className="text-xl font-bold">
+            {invoice ? "Invoice Items" : "Item List"}
+          </h1>
+          <Badge variant="outline" className="text-xs">
+            {items.length} {items.length === 1 ? "item" : "items"}
+          </Badge>
+        </div>
+        <div className="overflow-hidden border rounded-lg shadow-sm">
+          <ScrollArea className="max-h-[300px]">
+            <div className="flex flex-col gap-2 p-2">
+              {items.map((item, index) => (
+                <div
+                  key={index}
+                  className={cn(
+                    "flex items-start gap-3 rounded-md bg-muted/50 p-3 hover:bg-muted/80",
+                    editingIndex === index &&
+                      "outline outline-2 outline-primary/60",
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium leading-snug">
+                      {item.productCategory}
+                      {item.note && (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          ({item.note})
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
+                      <span className="whitespace-nowrap tabular-nums">
+                        {item.quantity} × ₹
+                        {item.price.toLocaleString("en-IN")}
+                      </span>
+                      {item.code && (
+                        <span className="break-all">· Code {item.code}</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <p className="whitespace-nowrap font-bold tabular-nums">
+                      {currencyFormatter.format(item.amount)}
+                    </p>
+                    <div className="-mr-2 flex">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-10 rounded-full"
+                        aria-label={`Edit item ${index + 1}: ${item.productCategory}`}
+                        title="Edit item"
+                        onClick={() => setEditingIndex(index)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-10 rounded-full hover:bg-destructive hover:text-destructive-foreground"
+                        aria-label={`Remove item ${index + 1}: ${item.productCategory}`}
+                        title="Remove item"
+                        onClick={() => handleDelete(index)}
+                      >
+                        <Trash className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {items.length === 0 && (
+                <div className="flex h-40 flex-col items-center justify-center">
+                  <p className="text-md font-medium text-muted-foreground">
+                    No items added
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Add items to create invoice
+                  </p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+          <div className="flex h-16 flex-row items-center justify-between bg-primary p-4">
+            <p className="text-md font-bold text-primary-foreground">Total</p>
+            <p className="whitespace-nowrap text-xl font-bold tabular-nums text-primary-foreground">
+              {currencyFormatter.format(calculateTotal())}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="my-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h1 className="text-xl font-bold">Customer Details</h1>
           <Popover
             open={customerSearchOpen}
             onOpenChange={setCustomerSearchOpen}
@@ -544,10 +636,6 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
             </PopoverContent>
           </Popover>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Search and select an existing customer, or enter the details
-          manually below.
-        </p>
 
         <form id="invoice-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -587,7 +675,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               control={form.control}
               name="address"
               render={({ field }) => (
-                <FormItem className="md:col-span-2">
+                <FormItem>
                   <FormLabel>Customer address<span className="text-destructive" aria-hidden="true"> *</span></FormLabel>
                   <FormControl>
                     <Input placeholder="e.g. 12, MG Road, Mumbai" {...field} />
@@ -599,8 +687,6 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                 </FormItem>
               )}
             />
-          </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <FormField
               control={form.control}
               name="mode"
@@ -766,140 +852,6 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               />
             </div>
           )}
-          <div className="pt-2">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold">Item</h2>
-            <Badge variant="outline" className="text-xs">
-              {items.length} {items.length === 1 ? "item" : "items"}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2">
-            {items.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-h-11 text-destructive hover:text-destructive"
-                onClick={requestClearAll}
-              >
-                <Trash className="mr-1 size-4" />
-                Clear all
-              </Button>
-            )}
-            <Button
-              type="button"
-              id="add-item-button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                setEditingIndex(null);
-                setItemModalOpen(true);
-              }}
-            >
-              <Plus className="mr-1 size-4" />
-              Add Item
-            </Button>
-          </div>
-        </div>
-        <div className="overflow-hidden border rounded-lg shadow-sm">
-          <ScrollArea className="max-h-[300px]">
-            <div className="flex flex-col gap-2 p-2">
-              {items.map((item, index) => (
-                <div
-                  key={index}
-                  className={cn(
-                    "flex items-start gap-3 rounded-md bg-muted/50 p-3 hover:bg-muted/80",
-                    editingIndex === index &&
-                      "outline outline-2 outline-primary/60",
-                  )}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words font-medium leading-snug">
-                      {item.productCategory}
-                      {item.note && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          ({item.note})
-                        </span>
-                      )}
-                    </p>
-                    <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
-                      <span className="whitespace-nowrap tabular-nums">
-                        {item.quantity} × ₹
-                        {item.price.toLocaleString("en-IN")}
-                      </span>
-                      {item.code && (
-                        <span className="break-all">· Code {item.code}</span>
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-0.5">
-                    <p className="whitespace-nowrap font-bold tabular-nums">
-                      {currencyFormatter.format(item.amount)}
-                    </p>
-                    <div className="-mr-2 flex">
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-10 rounded-full"
-                        aria-label={`Edit item ${index + 1}: ${item.productCategory}`}
-                        title="Edit item"
-                        onClick={() => {
-                          setEditingIndex(index);
-                          setItemModalOpen(true);
-                        }}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-10 rounded-full hover:bg-destructive hover:text-destructive-foreground"
-                        aria-label={`Remove item ${index + 1}: ${item.productCategory}`}
-                        title="Remove item"
-                        onClick={() => handleDelete(index)}
-                      >
-                        <Trash className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {items.length === 0 && (
-                <div className="flex h-40 flex-col items-center justify-center">
-                  <p className="text-md font-medium text-muted-foreground">
-                    No items added
-                  </p>
-                  <p className="mb-3 text-sm text-muted-foreground">
-                    Add your first item to create the invoice
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11"
-                    onClick={() => {
-                      setEditingIndex(null);
-                      setItemModalOpen(true);
-                    }}
-                  >
-                    <Plus className="mr-1 size-4" />
-                    Add Item
-                  </Button>
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-          <div className="flex h-16 flex-row items-center justify-between bg-primary p-4">
-            <p className="text-md font-bold text-primary-foreground">Total</p>
-            <p className="whitespace-nowrap text-xl font-bold tabular-nums text-primary-foreground">
-              {currencyFormatter.format(calculateTotal())}
-            </p>
-          </div>
-        </div>
-          </div>
           <p className="text-xs text-muted-foreground">
             Fields marked <span className="text-destructive">*</span> are required.
           </p>
@@ -909,19 +861,11 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               edit before creating the invoice.
             </p>
           )}
-          {/* On mobile the sticky bottom bar in InvoiceWorkspace submits
-              this form (form="invoice-form"); keep this button for lg+. */}
-          <div className="hidden items-center justify-between gap-3 lg:flex">
+          {/* On mobile the sticky bottom bar submits this form
+              (form="invoice-form"); keep this button for lg+. */}
+          <div className="hidden lg:block">
           <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => router.push("/dashboard/invoices")}
-          >
-            Cancel
-          </Button>
-          <Button
-            className="min-h-11 min-w-52"
+            className="min-h-11 w-full"
             type="submit"
             disabled={
               isLoading ||
@@ -939,7 +883,6 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
           </Button>
           </div>
         </form>
-      </div>
       </div>
     </Form>
   );
