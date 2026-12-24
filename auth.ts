@@ -33,7 +33,10 @@ export const {
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
-    // error: "/auth/error",
+    // Without this, NextAuth sends denied/failed sign-ins (e.g. the
+    // signIn callback returning false for a non-invited email) to its
+    // built-in /api/auth/error page showing the raw "AccessDenied" code.
+    error: "/auth/error",
   },
   callbacks: {
     // Registration is invite-only: existing users can always sign in, but a
