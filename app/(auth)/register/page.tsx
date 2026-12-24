@@ -30,11 +30,11 @@ export default function RegisterPage() {
               Registration is invite-only
             </h1>
             <p className="text-sm text-muted-foreground">
-              New accounts can only be created for email addresses approved by
-              the shop admin. If the admin has approved your email, sign in
-              from the login page using that same email address and your
-              account will be created automatically. Otherwise, please contact
-              the admin to request access.
+              New accounts can only be created with an invitation from the
+              shop admin. If the admin sent you an invitation link, open it
+              and sign in with the invited email address — your account will
+              be created automatically. Invitation links expire after 1
+              hour, so ask the admin for a new one if yours has expired.
             </p>
           </div>
           <Link href="/login" className={cn(buttonVariants())}>

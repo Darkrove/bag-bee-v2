@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import authConfig from "@/auth.config";
+import { env } from "@/env.mjs";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { UserRole } from "@prisma/client";
 import NextAuth, { type DefaultSession } from "next-auth";
@@ -8,6 +10,10 @@ import {
   isEmailAllowlistedForRegistration,
   normalizeEmail,
 } from "@/lib/signin-allowlist";
+import {
+  INVITE_COOKIE_NAME,
+  isInviteValidForEmail,
+} from "@/lib/invite-token";
 import { getUserById } from "@/lib/user";
 
 // More info: https://authjs.dev/getting-started/typescript#module-augmentation
@@ -31,7 +37,9 @@ export const {
   },
   callbacks: {
     // Registration is invite-only: existing users can always sign in, but a
-    // new account is only created for emails in ALLOWED_SIGNIN_EMAILS.
+    // new account is only created for an email with a valid invitation
+    // (admin-generated 1-hour invite link, accepted in this browser so the
+    // invite cookie is present) or listed in ALLOWED_SIGNIN_EMAILS.
     // Returning false here runs before the adapter creates a user, so no
     // partial accounts are left behind. For the email (magic link) provider
     // this also runs before the verification email is sent.
@@ -62,8 +70,18 @@ export const {
       });
       if (existingUser) return true;
 
-      // New registration: only for allowlisted emails.
-      return isEmailAllowlistedForRegistration(email);
+      // New registration: only with a valid invitation for this exact
+      // email, or for allowlisted emails. The invite token is re-verified
+      // here (signature + expiry + email match), so a forwarded invite link
+      // cannot register a different email address.
+      if (isEmailAllowlistedForRegistration(email)) return true;
+
+      try {
+        const inviteToken = cookies().get(INVITE_COOKIE_NAME)?.value;
+        return isInviteValidForEmail(inviteToken, email, env.AUTH_SECRET);
+      } catch {
+        return false;
+      }
     },
 
     async session({ token, session }) {
@@ -100,6 +118,18 @@ export const {
       token.role = dbUser.role;
 
       return token;
+    },
+  },
+  events: {
+    // The invite has served its purpose once the account exists; clear the
+    // cookie. Best-effort: it also expires on its own within the hour, and
+    // it only ever matched the email that just registered.
+    async createUser() {
+      try {
+        cookies().delete(INVITE_COOKIE_NAME);
+      } catch {
+        // Not in a request context where cookies can be set — ignore.
+      }
     },
   },
   ...authConfig,
