@@ -7,6 +7,7 @@ import { fetchUsers } from "@/actions/fetch-users";
 import { UsersTable } from "@/components/admin/users-table";
 import { columns } from "@/components/admin/users-columns";
 import { UsersTableMobile } from "@/components/admin/users-table-mobile";
+import { InviteUserForm } from "@/components/admin/invite-user-form";
 
 type User = {
   name: string | null;
@@ -36,6 +37,7 @@ export default async function UsersPage() {
         text="Manage all registered users and their roles."
       />
       <div className="flex flex-col gap-4">
+        <InviteUserForm />
         <UsersTable columns={columns} data={users} />
         <UsersTableMobile data={users} />
       </div>

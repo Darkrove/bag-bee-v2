@@ -3,12 +3,10 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { Icons } from "@/components/shared/icons"
-import { UserAuthForm } from "@/components/forms/user-auth-form"
-import { Suspense } from "react"
 
 export const metadata = {
-  title: "Create an account",
-  description: "Create an account to get started.",
+  title: "Registration is invite-only",
+  description: "New accounts are created by invitation only.",
 }
 
 export default function RegisterPage() {
@@ -29,32 +27,19 @@ export default function RegisterPage() {
           <div className="flex flex-col space-y-2 text-center">
             <Icons.logo className="mx-auto size-6" />
             <h1 className="text-2xl font-semibold tracking-tight">
-              Create an account
+              Registration is invite-only
             </h1>
             <p className="text-sm text-muted-foreground">
-              Enter your email below to create your account
+              New accounts can only be created with an invitation from the
+              shop admin. If the admin sent you an invitation link, open it
+              and sign in with the invited email address — your account will
+              be created automatically. Invitation links expire after 1
+              hour, so ask the admin for a new one if yours has expired.
             </p>
           </div>
-          <Suspense>
-            <UserAuthForm type="register" />
-          </Suspense>
-          <p className="px-8 text-center text-sm text-muted-foreground">
-            By clicking continue, you agree to our{" "}
-            <Link
-              href="/terms"
-              className="hover:text-brand underline underline-offset-4"
-            >
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link
-              href="/privacy"
-              className="hover:text-brand underline underline-offset-4"
-            >
-              Privacy Policy
-            </Link>
-            .
-          </p>
+          <Link href="/login" className={cn(buttonVariants())}>
+            Go to login
+          </Link>
         </div>
       </div>
     </div>
