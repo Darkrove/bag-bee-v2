@@ -48,6 +48,7 @@ import {
   User,
   Truck,
   Copy,
+  Pencil,
 } from "lucide-react";
 import { cn, currencyFormatter } from "@/lib/utils";
 import type {
@@ -141,7 +142,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     expiresAt: Date;
     whatsappUrl: string;
   } | null>(null);
-  const { items, deleteItem, clearItems, setItems } = useStore();
+  const { items, deleteItem, clearItems, setItems, editingIndex, setEditingIndex } = useStore();
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
@@ -192,9 +193,10 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
     setCustomerSearchOpen(false);
   };
 
-  const handleDelete = (itemCode: string) => {
+  const handleDelete = (index: number) => {
     try {
-      deleteItem(itemCode);
+      const itemCode = items[index]?.code;
+      deleteItem(index);
       toast.success("Item deleted", {
         description: `Item with code ${itemCode} has been deleted from the list.`,
       });
@@ -386,7 +388,11 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               {items.map((item, index) => (
                 <div
                   key={index}
-                  className="flex flex-row justify-between rounded-md bg-muted/50 p-3 hover:bg-muted/80"
+                  className={cn(
+                    "flex flex-row justify-between rounded-md bg-muted/50 p-3 hover:bg-muted/80",
+                    editingIndex === index &&
+                      "outline outline-2 outline-primary/60",
+                  )}
                 >
                   <div className="flex flex-col">
                     <p className="font-medium">
@@ -399,6 +405,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {item.quantity} x ₹{item.price}
+                      {item.code && <> · Code {item.code}</>}
                     </p>
                   </div>
                   <div className="flex items-center">
@@ -406,10 +413,24 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                       {currencyFormatter.format(item.amount)}
                     </h3>
                     <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-8 rounded-full"
+                      aria-label={`Edit item ${index + 1}: ${item.productCategory}`}
+                      title="Edit item"
+                      onClick={() => setEditingIndex(index)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
                       size="icon"
                       variant="ghost"
                       className="size-8 rounded-full hover:bg-destructive hover:text-destructive-foreground"
-                      onClick={() => handleDelete(item.code)}
+                      aria-label={`Remove item ${index + 1}: ${item.productCategory}`}
+                      title="Remove item"
+                      onClick={() => handleDelete(index)}
                     >
                       <Trash className="size-4" />
                     </Button>
@@ -543,9 +564,9 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               name="customerName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Customer name</FormLabel>
+                  <FormLabel>Customer name<span className="text-destructive" aria-hidden="true"> *</span></FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter customer name" {...field} />
+                    <Input placeholder="e.g. Rahul Sharma" {...field} />
                   </FormControl>
                   <FormDescription>
                     Enter customer name for billing
@@ -559,9 +580,9 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               name="contact"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Contact number</FormLabel>
+                  <FormLabel>Contact number<span className="text-destructive" aria-hidden="true"> *</span></FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter contact number" {...field} />
+                    <Input placeholder="e.g. 98765 43210" inputMode="tel" {...field} />
                   </FormControl>
                   <FormDescription>
                     Enter contact number for billing
@@ -575,9 +596,9 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Customer address</FormLabel>
+                  <FormLabel>Customer address<span className="text-destructive" aria-hidden="true"> *</span></FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter customer address" {...field} />
+                    <Input placeholder="e.g. 12, MG Road, Mumbai" {...field} />
                   </FormControl>
                   <FormDescription>
                     Customer address for billing
@@ -591,7 +612,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               name="mode"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Payment mode</FormLabel>
+                  <FormLabel>Payment mode<span className="text-destructive" aria-hidden="true"> *</span></FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -653,7 +674,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               name="warranty"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Warranty period</FormLabel>
+                  <FormLabel>Warranty period<span className="text-destructive" aria-hidden="true"> *</span></FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -718,7 +739,7 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
                 htmlFor="invoice-created-at"
                 className="text-sm font-medium leading-none"
               >
-                Invoice date and time
+                Invoice date and time<span className="text-destructive" aria-hidden="true"> *</span>
               </label>
               <Input
                 id="invoice-created-at"
@@ -751,10 +772,24 @@ export function InvoiceForm({ invoice }: { invoice?: InvoiceFormInvoice }) {
               />
             </div>
           )}
+          <p className="text-xs text-muted-foreground">
+            Fields marked <span className="text-destructive">*</span> are required.
+          </p>
+          {editingIndex !== null && (
+            <p className="text-sm font-medium text-primary">
+              You are editing item {editingIndex + 1}. Save or cancel the
+              edit before creating the invoice.
+            </p>
+          )}
           <Button
             className="w-full"
             type="submit"
-            disabled={isLoading || items.length === 0 || (!!invoice && !createdAt)}
+            disabled={
+              isLoading ||
+              items.length === 0 ||
+              editingIndex !== null ||
+              (!!invoice && !createdAt)
+            }
           >
             {isLoading ? (
               <Loader2 className="mr-2 size-4 animate-spin" />

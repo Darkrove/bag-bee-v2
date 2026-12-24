@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import * as z from "zod";
-import { Check, ChevronsUpDown, Loader2, Plus, Trash } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Pencil, Plus, Trash, X } from "lucide-react";
 
 import { useStore } from "@/store/useStore";
 import { cn, calculateProfit } from "@/lib/utils";
@@ -42,8 +42,12 @@ const formSchema = z.object({
     path: ["product"],
   }),
   note: z.string().optional(),
-  quantity: z.number().min(1, "Quantity must be at least 1 digit."),
-  price: z.number().min(1, "Amount must be at least 1 digit."),
+  quantity: z
+    .number({ invalid_type_error: "Quantity is required." })
+    .min(1, "Quantity must be at least 1."),
+  price: z
+    .number({ invalid_type_error: "Price is required." })
+    .min(1, "Price must be at least 1."),
   code: z.string().min(2, "Code must be at least 2 characters."),
   dealerCode: z.string().refine((value) => value.length > 0, {
     message: "Please select a dealer code.",
@@ -53,9 +57,25 @@ const formSchema = z.object({
 
 export type ItemFormValues = z.infer<typeof formSchema>;
 
-const defaultValues: Partial<ItemFormValues> = {
+// Every field is listed so form.reset() clears the whole item form.
+// (Resetting with only { quantity: 1 } left price/code/note showing the
+// previous item's values, which could silently carry into the next item.)
+const emptyItemValues: ItemFormValues = {
+  product: "",
+  dealerCode: "",
   quantity: 1,
+  price: undefined as unknown as number,
+  code: "",
+  note: "",
 };
+
+function RequiredMark() {
+  return (
+    <span className="text-destructive" aria-hidden="true">
+      {" *"}
+    </span>
+  );
+}
 
 interface SelectItem {
   label: string;
@@ -68,13 +88,57 @@ export function ProductForm() {
   const [dealers, setDealers] = useState<SelectItem[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   
+  const items = useStore((state) => state.items);
   const addItem = useStore((state) => state.addItem);
+  const updateItem = useStore((state) => state.updateItem);
   const clearItems = useStore((state) => state.clearItems);
+  const editingIndex = useStore((state) => state.editingIndex);
+  const setEditingIndex = useStore((state) => state.setEditingIndex);
+  const formTopRef = useRef<HTMLDivElement>(null);
+  const loadedEditingIndex = useRef<number | null>(null);
 
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues,
+    defaultValues: emptyItemValues,
   });
+
+  // Load the item being edited back into the form.
+  useEffect(() => {
+    if (editingIndex === null) {
+      // Edit ended (saved, cancelled, or the item was removed): clear the
+      // form so a deleted/edited item's values can't be re-added by mistake.
+      if (loadedEditingIndex.current !== null) {
+        loadedEditingIndex.current = null;
+        form.reset(emptyItemValues);
+      }
+      return;
+    }
+    if (isLoadingData || loadedEditingIndex.current === editingIndex) return;
+    const item = items[editingIndex];
+    if (!item) return;
+    loadedEditingIndex.current = editingIndex;
+    // Dealer is stored upper-cased; match the dropdown value case-insensitively
+    // so the select shows the dealer name again.
+    const dealerValue =
+      dealers.find(
+        (dealer) =>
+          dealer.value.toUpperCase() === item.dealerCode.toUpperCase(),
+      )?.value ?? item.dealerCode;
+    form.reset({
+      product: item.productCategory,
+      dealerCode: dealerValue,
+      quantity: item.quantity,
+      price: item.price,
+      code: item.code,
+      note: item.note ?? "",
+    });
+    formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [editingIndex, isLoadingData, items, dealers, form]);
+
+  function cancelEditing() {
+    setEditingIndex(null);
+    form.reset(emptyItemValues);
+  }
 
   useEffect(() => {
     loadData();
@@ -128,11 +192,19 @@ export function ProductForm() {
         note: note,
         dealerCode: data.dealerCode.toUpperCase(),
       };
-      addItem(invoiceData);
-      toast.success("Success", {
-        description: "Item added successfully.",
-      });
-      form.reset(defaultValues);
+      if (editingIndex !== null) {
+        updateItem(editingIndex, invoiceData);
+        toast.success("Success", {
+          description: "Item updated successfully.",
+        });
+      } else {
+        addItem(invoiceData);
+        toast.success("Success", {
+          description: "Item added successfully.",
+        });
+      }
+      // Clear every item field so nothing carries into the next item.
+      form.reset(emptyItemValues);
     } catch (error) {
       toast.error("An error occurred.", {
         description: "Unable to process.",
@@ -152,6 +224,19 @@ export function ProductForm() {
 
   return (
     <Form {...form}>
+      <div ref={formTopRef} />
+      {editingIndex !== null && (
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Pencil className="size-4" />
+            Editing item {editingIndex + 1} — change the fields, then save.
+          </p>
+          <Button type="button" variant="ghost" size="sm" onClick={cancelEditing}>
+            <X className="mr-1 size-4" />
+            Cancel
+          </Button>
+        </div>
+      )}
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* product */}
@@ -160,7 +245,7 @@ export function ProductForm() {
             name="product"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Product category</FormLabel>
+                <FormLabel>Product category<RequiredMark /></FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -182,7 +267,7 @@ export function ProductForm() {
                     </FormControl>
                   </PopoverTrigger>
 
-                  <PopoverContent className="w-[200px] p-0">
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                     <Command>
                       <CommandInput placeholder="Search category..." />
                       <CommandList>
@@ -193,7 +278,7 @@ export function ProductForm() {
                               value={product.value}
                               key={product.value}
                               onSelect={() => {
-                                form.setValue("product", product.value);
+                                form.setValue("product", product.value, { shouldValidate: true });
                               }}
                             >
                               <Check
@@ -225,7 +310,7 @@ export function ProductForm() {
             name="dealerCode"
             render={({ field }) => (
               <FormItem className="flex flex-col space-y-2">
-                <FormLabel className="leading-[1.50rem]">Dealer code</FormLabel>
+                <FormLabel className="leading-[1.50rem]">Dealer code<RequiredMark /></FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -246,7 +331,7 @@ export function ProductForm() {
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[200px] p-0">
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                     <Command>
                       <CommandInput placeholder="Search code..." />
                       <CommandList>
@@ -257,7 +342,7 @@ export function ProductForm() {
                               value={dealer.value}
                               key={dealer.value}
                               onSelect={(value) => {
-                                form.setValue("dealerCode", value);
+                                form.setValue("dealerCode", value, { shouldValidate: true });
                               }}
                             >
                               <Check
@@ -289,14 +374,21 @@ export function ProductForm() {
             name="quantity"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Quantity</FormLabel>
+                <FormLabel>Quantity<RequiredMark /></FormLabel>
                 <FormControl>
                   <Input
                     type="number"
-                    placeholder="1"
+                    inputMode="numeric"
+                    min={1}
+                    placeholder="e.g. 1"
                     {...field}
+                    value={Number.isFinite(field.value) ? field.value : ""}
                     onChange={(e) =>
-                      field.onChange(parseInt(e.target.value, 10))
+                      field.onChange(
+                        e.target.value === ""
+                          ? undefined
+                          : parseInt(e.target.value, 10),
+                      )
                     }
                   />
                 </FormControl>
@@ -313,14 +405,21 @@ export function ProductForm() {
             name="price"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Price</FormLabel>
+                <FormLabel>Price<RequiredMark /></FormLabel>
                 <FormControl>
                   <Input
                     type="number"
-                    placeholder="345"
+                    inputMode="numeric"
+                    min={1}
+                    placeholder="e.g. 1500"
                     {...field}
+                    value={Number.isFinite(field.value) ? field.value : ""}
                     onChange={(e) =>
-                      field.onChange(parseInt(e.target.value, 10))
+                      field.onChange(
+                        e.target.value === ""
+                          ? undefined
+                          : parseInt(e.target.value, 10),
+                      )
                     }
                   />
                 </FormControl>
@@ -335,9 +434,9 @@ export function ProductForm() {
             name="code"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Code</FormLabel>
+                <FormLabel>Code<RequiredMark /></FormLabel>
                 <FormControl>
-                  <Input placeholder="OSB" {...field} />
+                  <Input placeholder="e.g. OSB" {...field} value={field.value ?? ""} />
                 </FormControl>
                 <FormDescription>
                   This is purchase code of product.
@@ -352,9 +451,9 @@ export function ProductForm() {
             name="note"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Note</FormLabel>
+                <FormLabel>Note (optional)</FormLabel>
                 <FormControl>
-                  <Input placeholder="m102" {...field} />
+                  <Input placeholder="e.g. M102" {...field} value={field.value ?? ""} />
                 </FormControl>
                 <FormDescription>
                   This is model number of product if any.
@@ -364,30 +463,38 @@ export function ProductForm() {
             )}
           />
         </div>
-        <Button className="w-full" type="submit" disabled={isLoading}>
-          {isLoading ? (
-            <>
-              <Loader2 className="mr-2 size-4 animate-spin" />{" "}
-            </>
-          ) : (
-            <Plus className="mr-2 size-4" />
+        <p className="text-xs text-muted-foreground">
+          Fields marked <span className="text-destructive">*</span> are required.
+        </p>
+        <div className="flex gap-2">
+          <Button className="w-full" type="submit" disabled={isLoading}>
+            {isLoading ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : editingIndex !== null ? (
+              <Pencil className="mr-2 size-4" />
+            ) : (
+              <Plus className="mr-2 size-4" />
+            )}
+            {editingIndex !== null ? "Save Changes" : "Add To Invoice"}
+          </Button>
+          {editingIndex !== null && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={cancelEditing}
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
           )}
-          Add To Invoice
-        </Button>
+        </div>
       </form>
       <div className="mt-2">
         <Button
           className="w-full"
           variant="destructive"
           onClick={() => {
-            form.reset({
-              quantity: 1,
-              price: 0,
-              code: "",
-              note: "",
-              product: "",
-              dealerCode: "",
-            })
+form.reset(emptyItemValues);
             clearItems();
           }}
         >
