@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import * as z from "zod";
-import { Check, ChevronsUpDown, Loader2, Pencil, Plus, Trash, X } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Pencil, Plus } from "lucide-react";
 
 import { useStore } from "@/store/useStore";
 import { cn, calculateProfit } from "@/lib/utils";
@@ -82,19 +82,25 @@ interface SelectItem {
   value: string;
 }
 
+// Cached across modal opens so Add Item doesn't refetch (and flash a
+// spinner) every time; categories/dealers change rarely during a session.
+let cachedProducts: SelectItem[] | null = null;
+let cachedDealers: SelectItem[] | null = null;
+
 export function ProductForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const [products, setProducts] = useState<SelectItem[]>([]);
-  const [dealers, setDealers] = useState<SelectItem[]>([]);
-  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [products, setProducts] = useState<SelectItem[]>(cachedProducts ?? []);
+  const [dealers, setDealers] = useState<SelectItem[]>(cachedDealers ?? []);
+  const [isLoadingData, setIsLoadingData] = useState(
+    cachedProducts === null || cachedDealers === null,
+  );
   
   const items = useStore((state) => state.items);
   const addItem = useStore((state) => state.addItem);
   const updateItem = useStore((state) => state.updateItem);
-  const requestClearAll = useStore((state) => state.requestClearAll);
+  const setItemModalOpen = useStore((state) => state.setItemModalOpen);
   const editingIndex = useStore((state) => state.editingIndex);
   const setEditingIndex = useStore((state) => state.setEditingIndex);
-  const formTopRef = useRef<HTMLDivElement>(null);
   const loadedEditingIndex = useRef<number | null>(null);
 
   const form = useForm<ItemFormValues>({
@@ -132,16 +138,19 @@ export function ProductForm() {
       code: item.code,
       note: item.note ?? "",
     });
-    formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [editingIndex, isLoadingData, items, dealers, form]);
 
   function cancelEditing() {
     setEditingIndex(null);
     form.reset(emptyItemValues);
+    setItemModalOpen(false);
   }
 
   useEffect(() => {
-    loadData();
+    if (cachedProducts === null || cachedDealers === null) {
+      loadData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function loadData() {
@@ -153,21 +162,19 @@ export function ProductForm() {
       ]);
 
       if (productsResult.data) {
-        setProducts(
-          productsResult.data.map((p: any) => ({
-            label: p.label,
-            value: p.value,
-          }))
+        const mappedProducts: SelectItem[] = productsResult.data.map(
+          (p: any) => ({ label: p.label, value: p.value }),
         );
+        cachedProducts = mappedProducts;
+        setProducts(mappedProducts);
       }
 
       if (dealersResult.data) {
-        setDealers(
-          dealersResult.data.map((d: any) => ({
-            label: d.label,
-            value: d.value,
-          }))
+        const mappedDealers: SelectItem[] = dealersResult.data.map(
+          (d: any) => ({ label: d.label, value: d.value }),
         );
+        cachedDealers = mappedDealers;
+        setDealers(mappedDealers);
       }
     } catch (error) {
       toast.error("Failed to load products and dealers");
@@ -203,8 +210,10 @@ export function ProductForm() {
           description: "Item added successfully.",
         });
       }
-      // Clear every item field so nothing carries into the next item.
+      // Clear every item field so nothing carries into the next item,
+      // then close the modal — the item is now in the list + preview.
       form.reset(emptyItemValues);
+      setItemModalOpen(false);
     } catch (error) {
       toast.error("An error occurred.", {
         description: "Unable to process.",
@@ -224,19 +233,6 @@ export function ProductForm() {
 
   return (
     <Form {...form}>
-      <div ref={formTopRef} />
-      {editingIndex !== null && (
-        <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
-          <p className="flex items-center gap-2 text-sm font-medium">
-            <Pencil className="size-4" />
-            Editing item {editingIndex + 1} — change the fields, then save.
-          </p>
-          <Button type="button" variant="ghost" size="sm" onClick={cancelEditing}>
-            <X className="mr-1 size-4" />
-            Cancel
-          </Button>
-        </div>
-      )}
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* product */}
@@ -250,6 +246,8 @@ export function ProductForm() {
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
+                        type="button"
+                        data-item-first-field
                         variant="outline"
                         role="combobox"
                         className={cn(
@@ -315,6 +313,7 @@ export function ProductForm() {
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
+                        type="button"
                         variant="outline"
                         role="combobox"
                         className={cn(
@@ -475,35 +474,19 @@ export function ProductForm() {
             ) : (
               <Plus className="mr-2 size-4" />
             )}
-            {editingIndex !== null ? "Save Changes" : "Add To Invoice"}
+            {editingIndex !== null ? "Save Changes" : "Add Item"}
           </Button>
-          {editingIndex !== null && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={cancelEditing}
-              disabled={isLoading}
-            >
-              Cancel
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={cancelEditing}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
         </div>
       </form>
-      <div className="mt-2">
-        <Button
-          className="min-h-11 w-full"
-          variant="destructive"
-          onClick={() => {
-            form.reset(emptyItemValues);
-            // Clears the item list + editing state and signals the invoice
-            // form to reset customer/payment/warranty fields too.
-            requestClearAll();
-          }}
-        >
-          <Trash className="mr-2 size-4" />
-          Clear All Fields
-        </Button>
-      </div>
     </Form>
   );
 }

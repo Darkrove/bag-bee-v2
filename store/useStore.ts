@@ -41,6 +41,9 @@ export const emptyPreview: InvoicePreviewState = {
 interface StoreState {
   items: InvoiceItemRequest[];
   editingIndex: number | null;
+  /** Whether the Add/Edit Item modal is open. */
+  itemModalOpen: boolean;
+  setItemModalOpen: (open: boolean) => void;
   /**
    * Which invoice form session currently owns the shared item list:
    * "create" for a new invoice, "edit:<id>" when editing an existing one,
@@ -87,6 +90,8 @@ interface StoreState {
 export const useStore = create<StoreState>((set) => ({
   items: [],
   editingIndex: null,
+  itemModalOpen: false,
+  setItemModalOpen: (itemModalOpen) => set({ itemModalOpen }),
   ownerKey: null,
   clearSignal: 0,
   preview: emptyPreview,
@@ -114,21 +119,23 @@ export const useStore = create<StoreState>((set) => ({
     set((state) => ({
       items: [],
       editingIndex: null,
+      itemModalOpen: false,
       preview: { ...emptyPreview, invoiceId: state.preview.invoiceId },
     })),
   setEditingIndex: (editingIndex) => set({ editingIndex }),
   beginSession: (ownerKey, items) =>
-    set({ ownerKey, items, editingIndex: null, preview: emptyPreview }),
+    set({ ownerKey, items, editingIndex: null, itemModalOpen: false, preview: emptyPreview }),
   endSession: (ownerKey) =>
     set((state) =>
       state.ownerKey === ownerKey
-        ? { ownerKey: null, items: [], editingIndex: null, preview: emptyPreview }
+        ? { ownerKey: null, items: [], editingIndex: null, itemModalOpen: false, preview: emptyPreview }
         : state,
     ),
   requestClearAll: () =>
     set((state) => ({
       items: [],
       editingIndex: null,
+      itemModalOpen: false,
       preview: { ...emptyPreview, invoiceId: state.preview.invoiceId, createdAt: state.preview.createdAt },
       clearSignal: state.clearSignal + 1,
     })),
