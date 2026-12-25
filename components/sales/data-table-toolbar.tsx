@@ -22,13 +22,13 @@ export function DataTableToolbar<TData>({
     Boolean(table.getState().globalFilter)
 
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex flex-1 items-center space-x-2">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <Input
           placeholder="Search invoice #, customer or phone..."
           value={(table.getState().globalFilter as string) ?? ""}
           onChange={(event) => table.setGlobalFilter(event.target.value)}
-          className="h-8 w-[150px] lg:w-[250px]"
+          className="h-8 w-full min-w-0 flex-1 basis-40 sm:w-[150px] sm:flex-none lg:w-[250px]"
         />
         {table.getColumn("paymentMode") && (
           <DataTableFacetedFilter

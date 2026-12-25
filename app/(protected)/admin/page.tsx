@@ -29,8 +29,8 @@ export default async function AdminPage() {
           text="Access only for users with ADMIN role."
           showDatePicker={true}
         />
-        <div className="flex flex-col gap-4">
-          <div className='*:data-[slot=card]:shadow-xs grid grid-cols-1 gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card md:grid-cols-2 xl:grid-cols-5'>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className='*:data-[slot=card]:shadow-xs grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card md:grid-cols-2 xl:grid-cols-5'>
             <Data />
           </div>
           <AreaChartInteractive />

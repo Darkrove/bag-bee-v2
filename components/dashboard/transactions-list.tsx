@@ -32,7 +32,7 @@ export default async function TransactionsList({
   const invoices = result?.data || [];
 
   return (
-    <Card className="xl:col-span-2">
+    <Card className="min-w-0 xl:col-span-2">
       <CardHeader className="flex flex-row items-center">
         <div className="grid gap-2">
           <CardTitle>Transactions</CardTitle>
@@ -81,7 +81,7 @@ export default async function TransactionsList({
                       animate="hover"
                       className="size-12 shrink-0"
                     />
-                    <div className="ml-4 flex space-x-1">
+                    <div className="ml-4 flex min-w-0 flex-1 space-x-1">
                       <div className="flex flex-col items-start justify-between space-y-1">
                         <Link
                           href={`/dashboard/view-invoice/${invoice.id}`}
@@ -94,7 +94,7 @@ export default async function TransactionsList({
                         </p>
                       </div>
                     </div>
-                    <div className="ml-auto font-medium">
+                    <div className="ml-auto shrink-0 pl-2 font-medium">
                       + {currencyFormatter.format(invoice.totalAmount)}
                     </div>
                   </div>

@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react";
 import { CalendarIcon } from "lucide-react";
 import {
   format,
@@ -29,7 +32,7 @@ export default function DatePicker() {
   const { date, onChange } = useDate();
 
   return (
-    <div className="flex w-full">
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:gap-0">
       <DatePickerWithRange date={date} onChange={onChange} />
       <DatePickerSelect onChange={onChange} selectedValue={date?.selected} />
     </div>
@@ -45,22 +48,32 @@ function DatePickerWithRange({
   date: DateRange;
   onChange: any;
 }) {
+  const [isMobile, setIsMobile] = React.useState(false);
+
+  React.useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   return (
-    <div className={cn("grid gap-2", className)}>
+    <div className={cn("grid min-w-0 flex-1 gap-2 sm:flex-none", className)}>
       <Popover>
         <PopoverTrigger asChild>
           <Button
             id="date"
             variant={"outline"}
             className={cn(
-              "mr-px h-[32px] w-[200px] justify-start rounded-r-none border-r !border-border p-2 text-left font-normal hover:bg-accent focus:bg-accent focus-visible:!ring-1 focus-visible:!ring-gray-400 dark:bg-muted dark:hover:opacity-80 sm:min-w-[235px]",
+              "h-[32px] w-full min-w-0 justify-start overflow-hidden !border-border p-2 text-left font-normal hover:bg-accent focus:bg-accent focus-visible:!ring-1 focus-visible:!ring-gray-400 dark:bg-muted dark:hover:opacity-80 sm:mr-px sm:w-[235px] sm:rounded-r-none sm:border-r",
               !date && "text-muted-foreground",
             )}
           >
             <CalendarIcon className={`mr-2 hidden size-4 sm:inline-block`} />
             {date?.from ? (
               date.to ? (
-                <span className="truncate">
+                <span className="min-w-0 truncate">
                   {format(date.from, "LLL dd, y")} -{" "}
                   {format(date.to, "LLL dd, y")}
                 </span>
@@ -72,14 +85,14 @@ function DatePickerWithRange({
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] overflow-x-auto p-0" align="start">
           <Calendar
             initialFocus
             mode="range"
             defaultMonth={date?.from}
             selected={date}
             onSelect={onChange}
-            numberOfMonths={2}
+            numberOfMonths={isMobile ? 1 : 2}
           />
         </PopoverContent>
       </Popover>
@@ -156,7 +169,7 @@ function DatePickerSelect({
         }
       }}
     >
-      <SelectTrigger className="h-[32px] w-full min-w-[100px] rounded-l-none !border-border p-2 hover:bg-accent focus:ring-0 focus-visible:!ring-1 focus-visible:!ring-gray-400 dark:bg-muted dark:hover:opacity-80">
+      <SelectTrigger className="h-[32px] w-full min-w-0 !border-border p-2 hover:bg-accent focus:ring-0 focus-visible:!ring-1 focus-visible:!ring-gray-400 dark:bg-muted dark:hover:opacity-80 sm:w-[160px] sm:shrink-0 sm:rounded-l-none">
         <SelectValue className="truncate" placeholder="Select" />
       </SelectTrigger>
       <SelectContent className="!border-border" position="popper">

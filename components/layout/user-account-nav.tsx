@@ -38,7 +38,7 @@ export function UserAccountNav() {
         <Drawer.Trigger onClick={() => setOpen(true)}>
           <UserAvatar
             user={{ name: user.name || null, image: user.image || null }}
-            className="size-9 border"
+            className="size-9 shrink-0 border"
           />
         </Drawer.Trigger>
         <Drawer.Portal>

@@ -34,12 +34,14 @@ export function DashboardHeader({
   children,
 }: DashboardHeaderProps) {
   return (
-    <div className="flex flex-col items-start justify-between sm:flex-row sm:items-center">
-      <div className="grid gap-1">
-        <h1 className="font-heading text-2xl font-semibold">{heading}</h1>
-        {text && <p className="text-base text-muted-foreground">{text}</p>}
+    <div className="flex w-full min-w-0 flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="grid min-w-0 gap-1">
+        <h1 className="break-words font-heading text-2xl font-semibold">{heading}</h1>
+        {text && (
+          <p className="break-words text-base text-muted-foreground">{text}</p>
+        )}
       </div>
-      {children}
+      {children && <div className="min-w-0 shrink-0 sm:shrink">{children}</div>}
     </div>
   );
 }
@@ -57,7 +59,7 @@ export default function LayoutHeader({
     <>
       <DashboardHeader heading={heading} text={text}>
         {showDatePicker && (
-          <div className="date-picker mt-2 w-full items-center sm:mt-0 sm:w-auto">
+          <div className="date-picker w-full min-w-0 items-center sm:w-auto">
             <DatePicker />
           </div>
         )}

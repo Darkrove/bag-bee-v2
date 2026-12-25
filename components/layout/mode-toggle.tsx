@@ -37,7 +37,7 @@ export function ModeToggle() {
     <Button
       variant='secondary'
       size='icon'
-      className='group/toggle size-8'
+      className='group/toggle size-8 shrink-0'
       onClick={handleThemeToggle}
     >
       <Icons.sun className="rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />

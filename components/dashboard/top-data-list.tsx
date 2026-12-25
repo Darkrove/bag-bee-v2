@@ -88,7 +88,7 @@ const TopListCard: React.FC<TopListCardProps> = ({
   isDealer,
 }) => {
   return (
-    <Card className="xl:col-span-2">
+    <Card className="min-w-0 xl:col-span-2">
       <CardHeader className="flex flex-row items-center">
         <div className="grid gap-2">
           <CardTitle>{heading}</CardTitle>
@@ -107,9 +107,9 @@ const TopListCard: React.FC<TopListCardProps> = ({
             <div key={index} className="flex flex-col gap-3 pt-3">
               <div className="flex items-center justify-between">
                 <TrendingUp className="size-8 text-green-400" />
-                <div className="ml-4 flex space-x-1">
+                <div className="ml-4 flex min-w-0 flex-1 space-x-1">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium capitalize leading-none">
+                    <p className="truncate text-sm font-medium capitalize leading-none">
                       {toCamelCase(item.entity)}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -117,9 +117,9 @@ const TopListCard: React.FC<TopListCardProps> = ({
                     </p>
                   </div>
                 </div>
-                <div className="ml-auto flex flex-row gap-3 font-medium">
+                <div className="ml-auto flex shrink-0 flex-row gap-3 pl-2 font-medium">
                   <div className="flex flex-col space-y-1 text-right">
-                    <p className="text-sm font-medium capitalize leading-none">
+                    <p className="truncate text-sm font-medium capitalize leading-none">
                       {currencyFormatter.format(item.totalSales)}
                     </p>
                     <p className="text-xs text-muted-foreground">
