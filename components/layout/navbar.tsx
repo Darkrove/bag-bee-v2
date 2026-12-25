@@ -6,7 +6,6 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 import { marketingConfig } from "@/config/marketing";
-import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { useScroll } from "@/hooks/use-scroll";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ModalContext } from "@/components/modals/providers";
 import { Icons } from "@/components/shared/icons";
 import MaxWidthWrapper from "@/components/shared/max-width-wrapper";
+import { ModeToggle } from "@/components/layout/mode-toggle";
 
 interface NavBarProps {
   scroll?: boolean;
@@ -36,11 +36,11 @@ const links = marketingConfig.mainNav;
       <MaxWidthWrapper
         className="flex h-14 items-center justify-between py-4"
       >
-        <div className="flex gap-6 md:gap-10">
-          <Link href="/" className="flex items-center space-x-1.5">
-            <Icons.logo className="size-6"/>
-            <span className="font-satoshi text-xl font-bold">
-              {siteConfig.name}
+        <div className="flex min-w-0 gap-6 md:gap-10">
+          <Link href="/" className="flex min-w-0 items-center space-x-2" aria-label="Famous Bag House — home">
+            <Icons.logo className="size-7 shrink-0" />
+            <span className="truncate font-satoshi text-lg font-bold sm:text-xl">
+              Famous Bag House
             </span>
           </Link>
 
@@ -66,7 +66,10 @@ const links = marketingConfig.mainNav;
           ) : null}
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex shrink-0 items-center space-x-2 sm:space-x-3">
+          <span className="hidden md:inline-flex">
+            <ModeToggle />
+          </span>
           {session ? (
             <Link
               href={session.user.role === "ADMIN" ? "/admin" : "/dashboard"}
@@ -89,7 +92,7 @@ const links = marketingConfig.mainNav;
               rounded="lg"
               onClick={() => setShowSignInModal(true)}
             >
-              <span>Sign In</span>
+              <span>Login</span>
               <Icons.arrowRight className="size-4" />
             </Button>
           ) : (

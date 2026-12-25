@@ -1,87 +1,128 @@
 import * as React from "react";
 import Link from "next/link";
+import { Clock, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 
-import { footerLinks, siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import { ModeToggle } from "@/components/layout/mode-toggle";
+import { Icons } from "@/components/shared/icons";
 
-import { NewsletterForm } from "../forms/newsletter-form";
-import { Icons } from "../shared/icons";
+const quickLinks = [
+  { title: "About", href: "/#about" },
+  { title: "Services", href: "/#services" },
+  { title: "Brands", href: "/#brands" },
+  { title: "Staff", href: "/#staff" },
+  { title: "Location", href: "/#location" },
+];
 
 export function SiteFooter({ className }: React.HTMLAttributes<HTMLElement>) {
   return (
-    <footer className={cn("border-t", className)}>
-      <div className="container grid max-w-6xl grid-cols-2 gap-6 py-14 md:grid-cols-5">
-        {footerLinks.map((section) => (
-          <div key={section.title}>
-            <span className="text-sm font-medium text-foreground">
-              {section.title}
+    <footer id="visit-us" className={cn("scroll-mt-20 border-t", className)}>
+      <div className="container grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-3">
+        <div className="min-w-0">
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-2"
+            aria-label="Famous Bag House — home"
+          >
+            <Icons.logo className="size-8 shrink-0" aria-hidden />
+            <span className="truncate text-lg font-bold">
+              Famous Bag House
             </span>
-            <ul className="mt-4 list-inside space-y-3">
-              {section.items?.map((link) => (
-                <li key={link.title}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-muted-foreground hover:text-primary"
-                  >
-                    {link.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          </Link>
+          <p className="mt-4 text-sm text-muted-foreground">
+            15+ years of serving Dombivli, with 50,000+ happy customers.
+          </p>
+          <div className="mt-4">
+            <ModeToggle />
           </div>
-        ))}
-        <div className="col-span-full flex flex-col items-end sm:col-span-1 md:col-span-2">
-          <NewsletterForm />
+        </div>
+
+        <nav aria-label="Quick links" className="min-w-0">
+          <h2 className="text-sm font-semibold uppercase tracking-wider">
+            Explore
+          </h2>
+          <ul className="mt-3">
+            {quickLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="flex min-h-10 items-center text-sm text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {link.title}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/login"
+                className="flex min-h-10 items-center text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                Staff Login
+              </Link>
+            </li>
+          </ul>
+        </nav>
+
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold uppercase tracking-wider">
+            Visit Us
+          </h2>
+          <p className="mt-4 flex items-start gap-3 text-sm text-muted-foreground">
+            <MapPin className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0">
+              Shop No. 5, Ekta Apartment, Nehru Road, Opp. Ration Office,
+              Dombivli East – 421301
+            </span>
+          </p>
+          <p className="mt-3 flex items-start gap-3 text-sm text-muted-foreground">
+            <Clock className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0">
+              Open all days · 10:00 AM – 9:30 PM
+            </span>
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a
+              href="https://maps.app.goo.gl/336t728hoxzLVNNG8"
+              target="_blank"
+              rel="noreferrer"
+              className={cn(buttonVariants({ size: "sm" }), "min-h-11")}
+            >
+              <Navigation className="mr-2 size-4" aria-hidden />
+              Get Directions
+            </a>
+            <a
+              href="https://wa.me/919867081170"
+              target="_blank"
+              rel="noreferrer"
+              className={cn(
+                buttonVariants({ size: "sm", variant: "secondary" }),
+                "min-h-11",
+              )}
+            >
+              <MessageCircle className="mr-2 size-4" aria-hidden />
+              WhatsApp
+            </a>
+            <a
+              href="tel:+919867081170"
+              className={cn(
+                buttonVariants({ size: "sm", variant: "outline" }),
+                "min-h-11",
+              )}
+            >
+              <Phone className="mr-2 size-4" aria-hidden />
+              98670 81170
+            </a>
+          </div>
         </div>
       </div>
 
       <div className="border-t py-4">
-        <div className="container flex max-w-6xl items-center justify-between">
-          {/* <span className="text-muted-foreground text-sm">
-            Copyright &copy; 2024. All rights reserved.
-          </span> */}
-          <p className="text-left text-sm text-muted-foreground">
-            Built by{" "}
-            <Link
-              href={siteConfig.links.twitter}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium underline underline-offset-4"
-            >
-              Sajjad
-            </Link>
-            . Hosted on{" "}
-            <Link
-              href="https://vercel.com"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium underline underline-offset-4"
-            >
-              Vercel
-            </Link>
-            . Illustrations by{" "}
-            <Link
-              href="https://popsy.co"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium underline underline-offset-4"
-            >
-              Popsy
-            </Link>
+        <div className="container max-w-6xl px-4">
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} Famous Bag House. All rights
+            reserved.
           </p>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href={siteConfig.links.github}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium underline underline-offset-4"
-            >
-              <Icons.gitHub className="size-5" />
-            </Link>
-            <ModeToggle />
-          </div>
         </div>
       </div>
     </footer>
