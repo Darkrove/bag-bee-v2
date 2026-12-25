@@ -56,8 +56,8 @@ const { cash, online, card } = getTransactionStats(result?.data || []);
     <>
      <DashboardHeader heading="Charts" text="Charts for analytics."/>
      <DateFilter />
-      <div className="flex flex-col gap-5">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+      <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 2xl:grid-cols-4">
           <PieChartDonut
             card={card.count}
             cash={cash.count}

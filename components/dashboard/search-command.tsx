@@ -102,13 +102,13 @@ export function SearchCommand({ links }: { links: SidebarNavItem[] }) {
       <Button
         variant="outline"
         className={cn(
-          "relative h-10 w-full justify-start rounded-md bg-muted/50 text-sm font-normal text-muted-foreground shadow-none sm:pr-12 md:w-80",
+          "relative h-10 w-full min-w-0 max-w-full justify-start overflow-hidden rounded-md bg-muted/50 text-sm font-normal text-muted-foreground shadow-none sm:pr-12 md:w-80",
         )}
         onClick={() => setOpen(true)}
         aria-label="Search invoices, customers, dealers and products"
       >
         <Icons.search className="mr-2 size-4 shrink-0" />
-        <span className="truncate">
+        <span className="min-w-0 truncate">
           Search invoice, customer, dealer
           <span className="hidden sm:inline">, product</span>...
         </span>
