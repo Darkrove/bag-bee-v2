@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MapPin, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 import { projectLatLon, SHOP_LAT, SHOP_LON } from "@/lib/globe-math";
 import { getLandDots } from "@/lib/world-land";
@@ -64,19 +64,20 @@ export function ShopGlobe() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const size = wrap.clientWidth;
+    const width = wrap.clientWidth;
+    const height = wrap.clientHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== size * dpr) {
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
+    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
+    ctx.clearRect(0, 0, width, height);
 
     const { centerLat, centerLon, scale } = viewRef.current;
-    const cx = size / 2;
-    const cy = size / 2;
-    const radius = (size / 2 - 6) * scale;
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = (Math.min(width, height) / 2 - 6) * scale;
 
     // Ocean disc + rim
     ctx.beginPath();
@@ -285,43 +286,40 @@ export function ShopGlobe() {
   };
 
   return (
-    <div className="min-w-0">
-      <div
-        ref={wrapRef}
-        className="relative mx-auto aspect-square w-full max-w-md touch-none select-none overflow-hidden rounded-xl border bg-card"
-      >
-        <canvas
-          ref={canvasRef}
-          className="block size-full cursor-grab active:cursor-grabbing"
-          role="img"
-          aria-label="Animated globe zooming to Famous Bag House in Dombivli East, Maharashtra"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        />
-        {landed && pinVisible ? (
-          <div className="pointer-events-none absolute left-1/2 top-[calc(50%-4.5rem)] flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border bg-popover px-3 py-1.5 text-xs font-medium text-popover-foreground shadow-sm">
-            <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden />
-            <span className="truncate">
-              Famous Bag House, Dombivli East
-            </span>
-          </div>
-        ) : null}
+    <div
+      ref={wrapRef}
+      className="relative h-full min-h-[26rem] w-full min-w-0 touch-none select-none overflow-hidden rounded-xl border bg-card shadow-sm md:min-h-0"
+    >
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 block size-full cursor-grab active:cursor-grabbing"
+        role="img"
+        aria-label="Animated globe zooming to Famous Bag House in Dombivli East, Maharashtra"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      />
+      <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-lg border bg-popover/95 px-3 py-2 text-xs font-medium text-popover-foreground shadow-sm sm:text-sm">
+        📍 Famous Bag House, Dombivli East — open all days, 10 AM – 9:30 PM
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-xs text-muted-foreground">
-          19.21981° N, 73.08989° E · drag to spin
-        </p>
+      <p className="pointer-events-none absolute bottom-3 left-3 hidden rounded-md bg-background/80 px-2 py-1 text-[11px] text-muted-foreground sm:block">
+        {landed && pinVisible
+          ? "19.21981° N, 73.08989° E"
+          : "Zooming to 19.21981° N, 73.08989° E…"}
+      </p>
+      <div className="absolute bottom-3 right-3 flex items-center gap-2">
+        <span className="pointer-events-none hidden rounded-md bg-background/80 px-2 py-1 text-[11px] text-muted-foreground sm:block">
+          drag to spin
+        </span>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
-          className="min-h-10 shrink-0"
+          className="min-h-10 shrink-0 shadow-sm"
           onClick={replay}
         >
-          <RotateCcw className="mr-2 size-4" aria-hidden />
-          Replay Zoom
+          <RotateCcw className="mr-2 size-4" aria-hidden />↻ Replay Zoom
         </Button>
       </div>
     </div>
