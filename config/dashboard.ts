@@ -13,7 +13,7 @@ export const sidebarLinks: SidebarNavItem[] = [
         authorizeOnly: UserRole.ADMIN,
       },
       { href: "/dashboard", icon: "dashboard", title: "Dashboard" },
-      { href: "/dashboard/charts", icon: "lineChart", title: "Charts" },
+      { href: "/dashboard/charts", icon: "lineChart", title: "Analytics" },
       { href: "/dashboard/create-invoice", icon: "receiptIndianRupee", title: "Create Invoice"},
       { href: "/dashboard/invoices", icon: "table", title: "Invoices"},
       { href: "/dashboard/customers", icon: "usersRound", title: "Customers"},
