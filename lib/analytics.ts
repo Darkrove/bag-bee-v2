@@ -132,7 +132,7 @@ export async function getAnalytics(range: AnalyticsRange, warrantyDays: 30 | 90)
     kpiFor(range.fromDate, range.toExclusive),
     kpiFor(range.prevFromDate, range.prevToExclusive),
     db.$queryRaw<TrendRow[]>`
-      SELECT date_trunc(${bucket}, "createdAt" AT TIME ZONE 'Asia/Kolkata') AS bucket,
+      SELECT date_trunc(${bucket}::text, "createdAt" AT TIME ZONE 'Asia/Kolkata') AS bucket,
              COALESCE(SUM("totalAmount"), 0) AS sales,
              COALESCE(SUM("totalProfit"), 0) AS profit,
              COUNT(*) AS bills

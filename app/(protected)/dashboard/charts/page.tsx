@@ -146,7 +146,7 @@ export default async function ChartsPage({
     `Profit: ${formatINR(dayEnd.totals.profit)}`,
     ...dayEnd.modes.map(
       (mode) =>
-        `${mode.mode[0].toUpperCase()}${mode.mode.slice(1)}: ${formatINR(mode.sales)} (${mode.bills} bills)`,
+        `${mode.mode.charAt(0).toUpperCase()}${mode.mode.slice(1)}: ${formatINR(mode.sales)} (${mode.bills} bills)`,
     ),
     `Pending deliveries: ${dayEnd.pendingCount}`,
   ].join("\n");
