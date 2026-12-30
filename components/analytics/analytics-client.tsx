@@ -15,7 +15,7 @@ import {
 import { Check, Copy, MessageCircle, Printer } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export function RangeFilter({
@@ -37,14 +37,16 @@ export function RangeFilter({
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {presets.map(([value, label]) => (
-          <Button
+          <Link
             key={value}
-            asChild
-            size="sm"
-            variant={preset === value ? "default" : "outline"}
+            href={`/dashboard/charts?range=${value}`}
+            className={buttonVariants({
+              size: "sm",
+              variant: preset === value ? "default" : "outline",
+            })}
           >
-            <Link href={`/dashboard/charts?range=${value}`}>{label}</Link>
-          </Button>
+            {label}
+          </Link>
         ))}
       </div>
       <form
@@ -134,16 +136,15 @@ export function DayEndActions({ text }: { text: string }) {
         {copied ? <Check className="mr-2 size-4" /> : <Copy className="mr-2 size-4" />}
         {copied ? "Copied" : "Copy report"}
       </Button>
-      <Button asChild size="sm" variant="outline">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <MessageCircle className="mr-2 size-4" />
-          WhatsApp share
-        </a>
-      </Button>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+        target="_blank"
+        rel="noreferrer"
+        className={buttonVariants({ size: "sm", variant: "outline" })}
+      >
+        <MessageCircle className="mr-2 size-4" />
+        WhatsApp share
+      </a>
       <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
         <Printer className="mr-2 size-4" />
         Print
